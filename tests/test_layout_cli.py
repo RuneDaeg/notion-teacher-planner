@@ -30,6 +30,8 @@ class LayoutCliTests(unittest.TestCase):
         self.evidence_path = self.base / "layout-evidence.json"
         self.api = FakeNotion()
         self.config = config(ROOT / "config.example.json")
+        # This suite exercises layout evidence for installations without optional workflows.
+        self.config.pop("workflows", None)
         install(self.api, self.config, self.api.parent, self.state_path)
         self.state = json.loads(self.state_path.read_text())
         png_fixture(self.base / "synthetic-test-only.png")

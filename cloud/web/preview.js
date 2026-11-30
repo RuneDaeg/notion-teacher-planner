@@ -1,6 +1,6 @@
-import {requiredWorkflowModules, workflowSummary} from './workflow-model.mjs';
+import {createWorkflowSelection, requiredWorkflowModules, workflowSummary} from './workflow-model.mjs';
 import {readWorkflowDraft, mountWorkflowPicker, saveWorkflowDraft} from './workflow-picker.mjs';
-import {MODULES, FORMS} from './setup-model.mjs';
+import {MODULES, FORMS, QUESTIONNAIRE_VERSION, starterRecordInstruction} from './setup-model.mjs';
 import {consumeHandoffSource} from './handoff.mjs';
 import {createSelection, selectionFromSetupAnswers, resolvePreview, buildReviewedBundle, verifyReviewedBundle, buildPreviewPrompt, movePreviewSection, setPreviewRowRatio, setPreviewRowColumns, resizePreviewColumn, reconcilePreviewOverrides} from './preview-model.mjs';
 
@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id);
 const PAGE_NAMES = {home:'홈',classroom:'학급 · 상담',teaching:'수업 · 시간표',planning:'캘린더 · PARA'};
 const PAGE_ICONS = {home:'📒',classroom:'👥',teaching:'📚',planning:'🗂️'};
 const STORAGE_KEY = 'teacher-planner-preview-v1';
-let catalog, selection = createSelection(), plan, reviewedBundle, activePage = 'home', revision = 0;
+let setupDemo = null;
+let catalog, selection, plan, reviewedBundle, activePage = 'home', revision = 0;
 let visited = new Set(), htmlStyles = '', viewChoices = {};
 let layoutOverrides = {}, undoHistory = [], editMode = true, picked = null, dragState = null, dragTarget = null, ignoreClickUntil = 0, editingRow = null;
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -23,7 +24,7 @@ function message(text) { $('options-status').textContent = text; }
 function issue(text) { $('preview-error').textContent = text; $('preview-error').hidden = false; }
 function save() {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({version:2, selection, layout_overrides:layoutOverrides}));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({version:2, selection, setupDemo, layout_overrides:layoutOverrides}));
     return true;
   } catch {
     message('이 브라우저에서는 임시 저장이 되지 않습니다. 배치 파일로 보관해 주세요.');
@@ -31,12 +32,15 @@ function save() {
   }
 }
 
-function setupSelection() {
+function readSetupChoices() {
   const raw = sessionStorage.getItem('teacher-planner-setup-v1');
   if (!raw || raw.length > 40000) return null;
   const saved = JSON.parse(raw);
-  if (![1,2,3].includes(saved.version) || !saved.answers) return null;
-  return selectionFromSetupAnswers(saved.answers, catalog.workflows);
+  if (![1, 2, 3, QUESTIONNAIRE_VERSION].includes(saved.version) || !saved.answers) return null;
+  return {
+    selection: selectionFromSetupAnswers(saved.answers, catalog.workflows),
+    demo: starterRecordInstruction(saved.answers.demo) ? saved.answers.demo : null,
+  };
 }
 
 function applySelection(nextSelection, previousLayout = layoutOverrides) {
@@ -53,6 +57,13 @@ function restorePreviewDraft() {
     if (![1, 2].includes(saved.version)) return false;
     // Older feature handoffs could save the new modules alongside the previous sections.
     applySelection(createSelection(saved.selection, catalog.workflows), saved.version === 2 ? saved.layout_overrides ?? {} : {});
+    if (Object.hasOwn(saved, 'setupDemo')) {
+      setupDemo = starterRecordInstruction(saved.setupDemo) ? saved.setupDemo : null;
+    } else {
+      // Earlier preview drafts kept the layout here and Q09 only in the setup draft.
+      try { setupDemo = readSetupChoices()?.demo ?? null; } catch { setupDemo = null; }
+      save();
+    }
     $('selection-origin').textContent = '이 탭에서 살펴보던 구성입니다.';
     return true;
   } catch {
@@ -66,9 +77,10 @@ function loadInitialSelection() {
   const source = new URLSearchParams(location.search).get('from');
   if (source === 'setup' || !restored) {
     try {
-      const fromSetup = setupSelection();
+      const fromSetup = readSetupChoices();
       if (fromSetup) {
-        applySelection(fromSetup);
+        applySelection(fromSetup.selection);
+        setupDemo = fromSetup.demo;
         $('selection-origin').textContent = '같은 탭에서 작성한 설치 설정을 사용합니다.';
         if (source === 'setup' && save()) consumeHandoffSource(source);
       }
@@ -271,6 +283,10 @@ function showPage(key,scroll=true) {
   updateEditor();updateReview();
 }
 
+function currentPreviewPrompt() {
+  return buildPreviewPrompt(reviewedBundle, catalog.workflows, setupDemo);
+}
+
 function updateReview() {
   $('page-progress').textContent=visited.size+' / 4 확인';
   $('review-confirm').disabled=visited.size!==4 || !reviewedBundle;
@@ -279,7 +295,7 @@ function updateReview() {
   $('download-preview-html').disabled=!reviewedBundle || !htmlStyles;
   $('review-progress').textContent=visited.size===4?'네 화면을 살펴봤습니다. 구성이 맞으면 위 항목을 체크해 주세요.':`아직 ${4-visited.size}개 화면이 남았어요. 위쪽 화면 탭을 눌러 확인해 주세요.`;
   if(!ready){$('preview-prompt-output').value='';$('handoff-status').textContent='';}
-  else $('preview-prompt-output').value=buildPreviewPrompt(reviewedBundle, catalog.workflows);
+  else $('preview-prompt-output').value=currentPreviewPrompt();
 }
 
 async function refresh() {
@@ -311,11 +327,11 @@ function download(content,type,name) {
 
 function readyPrompt() {
   if(!reviewedBundle || visited.size!==4 || !$('review-confirm').checked)return null;
-  const prompt=buildPreviewPrompt(reviewedBundle, catalog.workflows);$('preview-prompt-output').value=prompt;return prompt;
+  const prompt=currentPreviewPrompt();$('preview-prompt-output').value=prompt;return prompt;
 }
 
 function checkpoint() {
-  undoHistory.push({selection:copy(selection),overrides:copy(layoutOverrides)});
+  undoHistory.push({selection:copy(selection), setupDemo, overrides:copy(layoutOverrides)});
   if(undoHistory.length>30)undoHistory.shift();
 }
 
@@ -568,7 +584,7 @@ function initEditor() {
   });
   $('undo-layout').addEventListener('click',()=>{
     const previous=undoHistory.pop();if(!previous)return;
-    selection=previous.selection;layoutOverrides=previous.overrides;picked=null;editingRow=null;clearDrag();save();editorMessage('이전 구성으로 되돌렸습니다.');void refresh();
+    selection=previous.selection;setupDemo=previous.setupDemo;layoutOverrides=previous.overrides;picked=null;editingRow=null;clearDrag();save();editorMessage('이전 구성으로 되돌렸습니다.');void refresh();
   });
   $('reset-layout').addEventListener('click',()=>{const next=copy(layoutOverrides);delete next[activePage];commitLayout(next,'이 페이지를 기본 배치로 돌렸습니다. 되돌리기로 취소할 수 있습니다.');});
   $('cancel-move').addEventListener('click',()=>{picked=null;clearDrag();updateEditor();});
@@ -604,6 +620,7 @@ function initEditor() {
 async function init() {
   const response=await fetch('/preview-catalog.json');if(!response.ok)throw new Error('공통 배치 파일을 불러오지 못했습니다. 새로고침해 주세요.');
   catalog=await response.json();
+  selection = createSelection({workflows: createWorkflowSelection(catalog.workflows, 'basic')}, catalog.workflows);
   loadInitialSelection();
   for(const item of MODULES){const label=node('label',undefined,'preview-check'),input=node('input');input.type='checkbox';input.id='preview-module-'+item.key;label.append(input,node('span',item.label));input.addEventListener('change',()=>{checkpoint();selection.modules=input.checked?[...selection.modules,item.key].sort():selection.modules.filter(key=>key!==item.key);changed();});$('module-options').append(label);}
   for(const form of FORMS){const label=node('label',undefined,'preview-check'),input=node('input');input.type='checkbox';input.id='preview-form-'+form.key;label.append(input,node('span',form.label));input.addEventListener('change',()=>{checkpoint();selection.forms=input.checked?[...selection.forms,form.key].sort():selection.forms.filter(key=>key!==form.key);changed();});$('form-options').append(label);}
@@ -618,13 +635,14 @@ async function init() {
   $('review-confirm').addEventListener('change',updateReview);
   $('load-setup').addEventListener('click', () => {
     try {
-      const loaded = setupSelection();
+      const loaded = readSetupChoices();
       if (!loaded) {
         message('이 탭에 설치 답변이 없어요. 상단의 설치 정보 입력에서 먼저 작성할 수 있습니다.');
         return;
       }
       checkpoint();
-      applySelection(loaded);
+      applySelection(loaded.selection);
+      setupDemo = loaded.demo;
       message('설치 설정을 불러왔습니다. 함께 쓰는 구역의 배치와 열 너비를 유지했습니다.');
       save();
       void refresh();
@@ -634,10 +652,10 @@ async function init() {
   });
   $('load-bundle').addEventListener('change',async()=>{
     const file=$('load-bundle').files[0];if(!file)return;
-    try{if(file.size>2*1024*1024)throw new Error('2MB 이하의 배치 JSON 파일을 선택해 주세요.');const bundle=JSON.parse(await file.text()),report=await verifyReviewedBundle(catalog,bundle);if(!report.valid)throw new Error('현재 공통 배치와 맞지 않거나 변경된 파일입니다. 새로 미리 보고 저장해 주세요.');checkpoint();selection=createSelection(bundle.selection, catalog.workflows);layoutOverrides=copy(bundle.layout_overrides||{});message('저장한 배치를 불러왔습니다. 적용 요청 전에 네 화면을 다시 확인해 주세요.');save();await refresh();}catch(error){message(error.message || '배치 파일을 읽지 못했습니다.');}finally{$('load-bundle').value='';}
+    try{if(file.size>2*1024*1024)throw new Error('2MB 이하의 배치 JSON 파일을 선택해 주세요.');const bundle=JSON.parse(await file.text()),report=await verifyReviewedBundle(catalog,bundle);if(!report.valid)throw new Error('현재 공통 배치와 맞지 않거나 변경된 파일입니다. 새로 미리 보고 저장해 주세요.');checkpoint();selection=createSelection(bundle.selection, catalog.workflows);setupDemo=null;layoutOverrides=copy(bundle.layout_overrides||{});message('저장한 배치를 불러왔습니다. 적용 요청 전에 네 화면을 다시 확인해 주세요.');save();await refresh();}catch(error){message(error.message || '배치 파일을 읽지 못했습니다.');}finally{$('load-bundle').value='';}
   });
   $('download-bundle').addEventListener('click',()=>{if(!readyPrompt())return;download(JSON.stringify(reviewedBundle,null,2)+'\n','application/json;charset=utf-8','reviewed-layout.json');$('handoff-status').textContent='배치 파일 저장을 요청했습니다. 이어서 요청문을 복사하고, AI에게 파일도 함께 첨부해 주세요.';});
-  $('copy-preview-prompt').addEventListener('click',async()=>{const prompt=readyPrompt();if(!prompt)return;try{await navigator.clipboard.writeText(prompt);if(prompt!==buildPreviewPrompt(reviewedBundle, catalog.workflows))return;$('handoff-status').textContent='요청문을 복사했습니다. reviewed-layout.json 파일을 함께 첨부해 AI에게 전달하세요.';}catch{if(!reviewedBundle)return;$('preview-prompt-details').open=true;$('preview-prompt-output').focus();$('preview-prompt-output').select();$('handoff-status').textContent='자동 복사가 되지 않아 요청문을 선택했습니다. Ctrl+C 또는 ⌘C로 복사해 주세요.';}});
+  $('copy-preview-prompt').addEventListener('click',async()=>{const prompt=readyPrompt();if(!prompt)return;try{await navigator.clipboard.writeText(prompt);if(prompt!==currentPreviewPrompt())return;$('handoff-status').textContent='요청문을 복사했습니다. reviewed-layout.json 파일을 함께 첨부해 AI에게 전달하세요.';}catch{if(!reviewedBundle)return;$('preview-prompt-details').open=true;$('preview-prompt-output').focus();$('preview-prompt-output').select();$('handoff-status').textContent='자동 복사가 되지 않아 요청문을 선택했습니다. Ctrl+C 또는 ⌘C로 복사해 주세요.';}});
   $('download-preview-html').addEventListener('click',()=>{
     if(!reviewedBundle||!htmlStyles)return;
     const container=node('div');

@@ -29,6 +29,9 @@ class AcademicYearTests(unittest.TestCase):
         self.path = Path(self.temp.name) / 'state.json'
         self.config_path = Path(self.temp.name) / 'config.json'
         self.c = config(ROOT / 'config.example.json')
+        # Exercise the config format used before workflow presets and linked samples.
+        self.c.pop('workflows', None)
+        self.c['demo'] = False
         self.api = FakeNotion()
 
     def state(self):

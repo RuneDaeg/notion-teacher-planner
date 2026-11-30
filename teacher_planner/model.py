@@ -12,7 +12,7 @@ def config(path):
     c = json.loads(Path(path).read_text(encoding='utf-8'))
     if not isinstance(c, dict):
         raise ValueError('설정 최상위는 JSON 객체여야 합니다.')
-    required = {'title', 'academic_year', 'timezone', 'teacher', 'subjects', 'classes', 'modules', 'demo'}
+    required = {'title', 'academic_year', 'timezone', 'teacher', 'subjects', 'classes', 'modules'}
     if required - c.keys():
         raise ValueError('설정 필드 누락: ' + ', '.join(sorted(required - c.keys())))
     for key in ('title', 'teacher'):
@@ -48,13 +48,20 @@ def config(path):
     required_modules = {'attendance', 'assessment', 'contact', 'meeting'}
     if not isinstance(c['modules'], dict) or required_modules - set(c['modules']) or set(c['modules']) - (required_modules | {'staff', 'accounts'}):
         raise ValueError('modules에는 attendance, assessment, contact, meeting이 필요하며 staff, accounts를 선택할 수 있습니다.')
-    if any(type(x) is not bool for x in c['modules'].values()) or type(c['demo']) is not bool:
-        raise ValueError('모듈 선택과 demo는 true/false여야 합니다.')
+    if any(type(x) is not bool for x in c['modules'].values()):
+        raise ValueError('모듈 선택은 true/false여야 합니다.')
+    from .workflows import workflow_catalog, workflow_selection
+    # Older valid configs always supplied demo; preserve their workflow selection
+    # (including omission) so their installation fingerprints still match.
+    if 'demo' not in c and 'workflows' not in c:
+        c['workflows'] = {'preset': 'basic', 'features': workflow_catalog()['presets']['basic']['features']}
+    sample = c.setdefault('demo', 'linked')
+    if type(sample) is not bool and sample != 'linked':
+        raise ValueError('demo에는 "linked"(연결 예시 한 세트), false(빈 수첩), true(전체 예시)를 사용하세요.')
     from .dashboard import dashboard_config
     dashboard_config(c)
     from .forms import selected_forms
     selected_forms(c)
-    from .workflows import workflow_selection
     workflow_selection(c)
     return c
 

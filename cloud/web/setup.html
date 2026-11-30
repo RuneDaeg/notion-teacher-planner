@@ -35,7 +35,8 @@
         <section class="wizard-card" id="wizard" aria-labelledby="step-title">
           <div class="card-heading"><div><span class="step-count" id="step-count">STEP 01 / 05</span><h2 id="step-title" tabindex="-1">학교와 학년도</h2></div><span class="paper-icon" aria-hidden="true">▤</span></div>
           <progress id="progress" max="5" value="1" aria-label="현재 설정 단계">1 / 5</progress>
-          <form id="setup-form" novalidate>
+          <p id="catalog-error" class="error-summary" role="alert" hidden>관계 설정 목록을 불러오지 못했습니다. <button type="button" id="retry-catalog" class="button secondary">다시 불러오기</button></p>
+          <form id="setup-form" novalidate hidden>
             <div id="form-errors" class="error-summary" role="alert" hidden></div>
             <div id="questions"></div>
             <div class="form-actions"><button type="button" id="previous" class="button secondary">← 이전</button><span id="navigation-caption" class="navigation-caption">입력한 내용은 돌아와서 바꿀 수 있어요.</span><button type="submit" id="next" class="button primary">다음 단계 →</button></div>
@@ -53,7 +54,7 @@
           <details class="prompt-details"><summary>생성된 요청문 살펴보기</summary><label class="sr-only" for="prompt-output">AI용 요청문</label><textarea id="prompt-output" readonly spellcheck="false"></textarea></details>
           <div class="callout"><strong>Notion을 편집할 수 있는 AI가 필요해요.</strong><p>이 설문은 요청문을 준비합니다. 실제 수첩 생성은 AI의 Notion 연결 또는 로컬 설치 도구로 진행합니다. 자동 갱신을 골랐다면 수첩을 만든 후 별도로 Notion 연결을 승인합니다.</p></div>
         </section>
-        <div class="draft-bar"><span id="draft-status" role="status">답변은 이 탭에 임시 저장됩니다.</span><button id="reset" type="button">입력 초기화</button></div>
+        <div class="draft-bar"><span id="draft-status" role="status">답변은 이 탭에 임시 저장됩니다.</span><button id="reset" type="button" disabled>입력 초기화</button></div>
         <div id="reset-confirm" class="reset-confirm" hidden><p>이 설문의 입력 내용과 임시 저장을 모두 지울까요?</p><button type="button" id="reset-yes" class="button secondary">입력 내용 지우기</button><button type="button" id="reset-no" class="button text-button">계속 작성하기</button></div>
         <p id="change-notice" class="change-notice" role="status" aria-live="polite"></p>
       </div>
@@ -63,7 +64,7 @@
         <a class="guide-link" href="/guide"><span>처음이라면, 사용 안내서</span><span aria-hidden="true">↗</span></a>
       </aside>
     </div>
-    <footer><span>교무수첩 데스크 <span class="footer-dot">·</span> 공통 질문지 v3</span><span>토큰·비밀번호·학생 상담 내용은 입력하지 마세요.</span><span class="site-credits">made by 여광재(온양고) <span aria-hidden="true">·</span> made with <a href="https://dorms.school" target="_blank" rel="noopener noreferrer">DoRms</a></span></footer>
+    <footer><span>교무수첩 데스크 <span class="footer-dot">·</span> 공통 질문지<span id="questionnaire-version"></span></span><span>토큰·비밀번호·학생 상담 내용은 입력하지 마세요.</span><span class="site-credits">made by 여광재(온양고) <span aria-hidden="true">·</span> made with <a href="https://dorms.school" target="_blank" rel="noopener noreferrer">DoRms</a></span></footer>
   </main>
 </body>
 </html>

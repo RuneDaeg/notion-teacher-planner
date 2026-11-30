@@ -273,13 +273,36 @@ def install(client, c, parent, state_path):
     return root.get('url', 'https://www.notion.so/' + root['id'].replace('-', ''))
 
 
+def validate_linked_sample(key, payload, page):
+    if key not in ('seed:demo:student', 'seed:demo:counseling'):
+        return
+    prop = '학급' if key == 'seed:demo:student' else '학생'
+    expected = payload['properties']
+    actual = page.get('properties', {})
+    relation = actual.get(prop, {})
+    if (page.get('in_trash') or page.get('archived')
+            or page.get('parent', {}).get('data_source_id') != payload['parent']['data_source_id']
+            or relation.get('has_more') or relation.get('relation') != expected[prop]['relation']):
+        raise ValueError('연결 예시의 원본 또는 연결된 페이지 ID가 설치 기록과 다릅니다.')
+    if key == 'seed:demo:student':
+        pieces = actual.get('학생 ID', {}).get('rich_text', [])
+        student_id = ''.join(item.get('plain_text', item.get('text', {}).get('content', '')) for item in pieces)
+        if student_id != expected['학생 ID']['rich_text'][0]['text']['content']:
+            raise ValueError('연결 예시의 학생 ID가 설치 기록과 다릅니다.')
+
+
 def seeds(j, c, definitions, databases):
     definitions = {d['key']: d['properties'] for d in definitions}
 
-    def add(key, source, props):
+    def add(key, source, props, *, check_sample=False):
         props = {'학년도': c['academic_year'], '보관': False, **props}
-        return j.create('seed:' + key, '/pages', {'parent': {'type': 'data_source_id', 'data_source_id': databases[source]['data_source_id']},
-                                               'properties': values(props, definitions[source])})['id']
+        payload = {'parent': {'type': 'data_source_id', 'data_source_id': databases[source]['data_source_id']},
+                   'properties': values(props, definitions[source])}
+        journal_key = 'seed:' + key
+        page = j.create(journal_key, '/pages', payload)
+        if check_sample:
+            validate_linked_sample(journal_key, payload, j.client.request('GET', '/pages/' + page['id']))
+        return page['id']
     for i, row in enumerate(c['classes']):
         add('class:' + str(i), 'classes', {'이름': row['name'], '학년': row['grade'], '반': row['class_name'], '담당 교과': c['subjects'], '담임': row['homeroom']})
     for name in ('수업', '담임', '행정', '평가', '상담', '연수'):
@@ -287,13 +310,23 @@ def seeds(j, c, definitions, databases):
     if not c['demo']:
         return
     # All demo data is intentionally fictional and labelled.
-    cls = j.data['objects']['seed:class:0']['id']
-    student = add('demo:student', 'students', {'이름': '[예시] 가상학생', '학생 ID': 'DEMO-001', '학급': [cls], '번호': 1, '재적': '재학'})
+    linked_example = c['demo'] == 'linked'
+    check_sample = linked_example and not j.data.get('complete')
+    class_index = 0
+    if linked_example:
+        class_index = next((i for i, row in enumerate(c['classes']) if row['homeroom']), 0)
+    cls = j.data['objects'][f'seed:class:{class_index}']['id']
+    student = add('demo:student', 'students', {'이름': '[예시] 가상학생', '학생 ID': 'DEMO-001', '학급': [cls], '번호': 1, '재적': '재학'}, check_sample=check_sample)
     monday = date(c['academic_year'], 3, 2)
     monday += timedelta(days=(-monday.weekday()) % 7)
+    consultation = {'이름': '[예시] 적응 상담', '학생': [student], '상담일': monday.isoformat(), '대상': '학생', '상태': '예정'}
+    if linked_example:
+        consultation.update({'주제': '도서관 이용 방법', '합의 사항': '다음 독서 시간에 읽을 책 한 권을 골라 보기로 함.', '상태': '종결'})
+    add('demo:counseling', 'counseling', consultation, check_sample=check_sample)
+    if linked_example:
+        return
     agenda = add('demo:agenda', 'agenda', {'이름': '[예시] 첫 수업 자료 준비', '종류': '할 일', '상태': '예정', '우선순위': 'P2 계획', '업무 분류': '수업', '일정': monday.isoformat(), '마감': monday.isoformat(), '학급': [cls], '다음 행동': '학습지 문항 3개 고르기'})
     add('demo:lesson', 'lessons', {'이름': '[예시] 첫 단원', '학급': [cls], '교과': c['subjects'][0], '계획 차시': 4, '완료 차시': 1, '상태': '진행'})
-    add('demo:counseling', 'counseling', {'이름': '[예시] 적응 상담', '학생': [student], '상담일': monday.isoformat(), '대상': '학생', '상태': '예정'})
     if c['modules']['attendance']:
         add('demo:attendance', 'attendance', {'이름': '[예시] 출결 확인', '학생': [student], '학급': [cls], '날짜': monday.isoformat(), '상태': '출석'})
         add('demo:submission', 'submissions', {'이름': '[예시] 학습지', '학생': [student], '학급': [cls], '항목': '학습지', '상태': '미제출', '업무·일정': [agenda]})

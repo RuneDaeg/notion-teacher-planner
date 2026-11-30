@@ -23,7 +23,11 @@
     "staff": true,
     "accounts": true
   },
-  "demo": false,
+  "workflows": {
+    "preset": "basic",
+    "features": ["student_history", "class_hub", "lesson_links"]
+  },
+  "demo": "linked",
   "dashboard": {
     "periods": 7,
     "bookmarks": [

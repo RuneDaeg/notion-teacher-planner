@@ -59,8 +59,12 @@ Python 경로는 `python -m teacher_planner verify --state .local/state.json --c
 python -m teacher_planner layout-plan --config .local/config.json
 python -m teacher_planner verify-layout --snapshot .local/layout-snapshot.json --report .local/layout-report.json
 # Python 설치의 원격 기능과 화면 증거를 함께 최종 확인
-python -m teacher_planner verify --state .local/state.json --layout-snapshot .local/layout-snapshot.json
+# 새 기본 수첩에서 실제 배치와 관계별 상세 보기를 모두 확인한 뒤 실행
+python -m teacher_planner verify --state .local/state.json --layout-snapshot .local/layout-snapshot.json \
+  --workflow-snapshot .local/workflow-snapshot.json
 ```
+
+상세 보기를 선택하지 않은 설치는 `--workflow-snapshot`을 생략합니다. 학생이나 수업 기록이 없어 실제로 열어 볼 수 없는 상세 보기는 확인 대기로 남깁니다.
 
 미리보기 파일을 받은 경우에는 같은 파일을 배치 검사에도 전달한다.
 
@@ -124,6 +128,7 @@ python -m teacher_planner verify --state .local/state.json \
 - [ ] 관찰 태그가 있거나 집중 관찰을 체크한 학생이 관찰 보기에 나타난다. 사진을 넣지 않아도 카드를 사용할 수 있다.
 - [ ] 학생과 상담·출결·제출물·연락 기록이 올바른 관계로 연결된다.
 - [ ] `상담 기록.학생`과 `학생 명단.상담 기록`은 같은 양방향 관계이며 기존 상담·학생 본문을 복제하지 않는다. 학생 미연결 기록을 이름만으로 귀속시키지 않는다.
+- [ ] 새 기본 설치를 마친 뒤 학생 명단의 `[예시] 가상학생` 한 명에서 `[예시] 적응 상담` 한 건을 열고, 상담의 `학생`을 눌러 같은 페이지 ID로 돌아올 수 있다. 학생의 `학급`도 설정한 원본 페이지를 가리킨다. 재시도 후 예시가 두 번 생기지 않았고 빈 수첩을 선택한 설치에는 예시 행이 없다.
 - [ ] 기존 단방향 관계를 전환했다면 모든 상담의 학생 관계를 사전에 저장하고 전환 후 대조했다. 누락은 정확한 사전 ID 배열로만 복원하고 양쪽 관계를 다시 확인했다.
 - [ ] MCP/UI로 누적 이력 레이아웃을 구성했다면 학생 DB 공통 관계 보기가 기존·신규 학생 페이지에 적용되며, 오늘·현재 학년도 제한 없이 해당 학생의 과거 원본 상담을 보여 준다. `상담일` 정렬은 실제 지원·적용된 경우만 완료로 보고한다. Python 관계 속성 설치만으로 이 목록을 검증했다고 하지 않는다.
 - [ ] 조회·종례 메모가 빈 수동 콜아웃으로 시작하고 자동 초기화·복사 기능으로 소개되지 않는다.

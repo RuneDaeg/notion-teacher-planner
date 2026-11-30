@@ -1,9 +1,11 @@
 import {applyWorkflowsToSetupAnswers, requiredWorkflowModules, validateWorkflowSelection, workflowSummary} from './workflow-model.mjs';
+import {consumeHandoffSource} from './handoff.mjs';
 import {loadWorkflowCatalog, readWorkflowDraft, saveWorkflowDraft, mountWorkflowPicker} from './workflow-picker.mjs';
 import {QUESTIONNAIRE_VERSION, QUESTIONS, MODULES, FORMS, createAnswers, eligibleForms, validateStep, buildPrompt} from './setup-model.mjs';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'teacher-planner-setup-v1';
+$('questionnaire-version').textContent = ` v${QUESTIONNAIRE_VERSION}`;
 const STEPS = ['학교와 학년도', '수업과 설치 위치', '기능과 양식', '시간표와 학교 소식', '마무리 설정'];
 const SHORT_STEPS = ['학교 · 학년도', '수업 · 위치', '기능 · 양식', '학교 연동', '마무리'];
 let workflowCatalog;
@@ -22,8 +24,10 @@ function restore() {
     if (!raw || raw.length > 40000) return;
     const saved = JSON.parse(raw);
     // Keep v1 drafts in the same tab; the allowlist below drops the old semester answer.
-    if (![1, 2, QUESTIONNAIRE_VERSION].includes(saved.version) || !saved.answers || typeof saved.answers !== 'object') return;
-    const defaults = createAnswers();
+    if (![1, 2, 3, QUESTIONNAIRE_VERSION].includes(saved.version) || !saved.answers || typeof saved.answers !== 'object') return;
+    // Missing fields in an older draft are unanswered, not consent to the new defaults.
+    answers = {...createAnswers(), workflows: null, demo: ''};
+    const defaults = answers;
     for (const key of Object.keys(defaults)) {
       const value = saved.answers[key];
       if (key === 'workflows') { if (value && !validateWorkflowSelection(workflowCatalog, value).length) answers.workflows = value; continue; }
@@ -40,6 +44,7 @@ function save() {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({version: QUESTIONNAIRE_VERSION, answers, step, highestStep}));
     $('draft-status').textContent = '이 탭에 임시 저장됨 · 입력 내용은 서버로 보내지 않습니다.';
+    return true;
   } catch { $('draft-status').textContent = '임시 저장을 사용할 수 없습니다. 이 화면에서 계속 작성해 주세요.'; }
 }
 
@@ -254,7 +259,9 @@ function renderQuestions() {
     host.append(timetable.container, neis.container);
   } else {
     const demo = question('Q09', '빈 수첩 또는 가상 예시');
-    demo.body.append(radios('demo', QUESTIONS.Q09.options.map(option => ({...option, description: option.value === 'empty' ? '선생님의 기록으로 채워 갈 수 있어요.' : '실제 학생 정보가 아닌 가상 기록이 포함됩니다.'})), {label: '처음 넣을 기록'}));
+    const choices = [...QUESTIONS.Q09.options];
+    if (answers.demo === 'sample') choices.push({value: 'sample', label: '이전 설문의 전체 가상 예시 유지'});
+    demo.body.append(radios('demo', choices, {label: '처음 넣을 기록'}));
     const title = question('Q10', '나만의 이름과 바로가기');
     title.body.append(field('title', '수첩 제목', {optional: true, maxLength: 100, placeholder: '교무수첩 데스크'}), field('bookmarks', '자주 쓰는 업무 사이트', {type: 'textarea', optional: true, maxLength: 3000, placeholder: '예: 학교 홈페이지 https://…\n한 줄에 이름과 주소를 적어주세요.', help: '토큰이나 비밀번호가 포함된 주소는 입력하지 마세요.'}));
     const next = el('div', undefined, 'callout'); next.append(el('strong', '여기까지 입력하면 준비 끝!'), el('p', '다음 화면에서 선택 내용을 확인하고 AI용 요청문을 복사할 수 있습니다. Notion 페이지 생성은 요청문을 받은 AI가 진행해요.'));
@@ -324,6 +331,7 @@ function showResult(prompt) {
   const summary = $('result-summary'); summary.replaceChildren();
   summary.append(summaryRow('학교 · 학년도', `${answers.schoolDeferred ? '학교는 나중에 확인' : answers.schoolName} · ${answers.academicYear}학년도`), summaryRow('담당 수업', `${answers.subjects} / ${answers.classes}`), summaryRow('추가 기능', answers.modules.length ? MODULES.filter(m => answers.modules.includes(m.key)).map(m => m.label.replace(/^[①-⑥]\s*/, '')).join(', ') : '없음'), summaryRow('기록 양식', answers.forms.length ? FORMS.filter(f => answers.forms.includes(f.key)).map(f => f.label.replace(/^[①-⑥]\s*/, '')).join(', ') : '없음'), summaryRow('학교 소식', {daily:'중식·학사일정 하루 한 번 갱신 요청',meal:'필요할 때 중식',calendar:'필요할 때 학사일정','manual-both':'필요할 때 중식·학사일정',later:'나중에 연결'}[answers.neis]), summaryRow('설치 위치', answers.notionLocation === 'help' ? 'AI와 위치 선택' : answers.notionUrl));
   if (answers.workflows) summary.append(summaryRow('연결 구성', `${workflowSummary(workflowCatalog, answers.workflows).title} · ${answers.workflows.features.length}개`));
+  summary.append(summaryRow('처음 넣을 기록', {linked: '가상 학생 1명과 연결된 상담 1건', empty: '빈 수첩', sample: '이전 설문의 전체 가상 예시'}[answers.demo]));
   $('prompt-output').value = prompt;
   $('result-title').focus();
 }
@@ -356,17 +364,39 @@ $('copy-prompt').addEventListener('click', async () => {
 $('reset').addEventListener('click', () => { $('reset-confirm').hidden = false; $('reset-yes').focus(); });
 $('reset-no').addEventListener('click', () => { $('reset-confirm').hidden = true; $('reset').focus(); });
 $('reset-yes').addEventListener('click', () => {
-  answers = createAnswers(); step = 0; highestStep = 0; errors = [];
+  answers = createAnswers(workflowCatalog); step = 0; highestStep = 0; errors = [];
   saveWorkflowDraft(null);
   try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* Clearing the current form remains available. */ }
   $('reset-confirm').hidden = true; $('prompt-output').value = ''; $('copy-status').textContent = ''; $('change-notice').textContent = '';
   $('draft-status').textContent = '입력 내용과 임시 저장을 지웠습니다.';
   render(); $('step-title').focus();
 });
-try { workflowCatalog = await loadWorkflowCatalog(); } catch { /* Base questionnaire remains usable without optional connections. */ }
-restore();
-if (workflowCatalog && new URLSearchParams(location.search).get('from') === 'features') {
-  const chosen = readWorkflowDraft(workflowCatalog);
-  if (chosen) { answers = applyWorkflowsToSetupAnswers(workflowCatalog, answers, chosen); save(); }
+async function startQuestionnaire() {
+  $('retry-catalog').disabled = true;
+  try {
+    workflowCatalog = await loadWorkflowCatalog();
+  } catch {
+    $('catalog-error').hidden = false;
+    $('retry-catalog').disabled = false;
+    return;
+  }
+  answers = createAnswers(workflowCatalog);
+  restore();
+  if (new URLSearchParams(location.search).get('from') === 'features') {
+    const chosen = readWorkflowDraft(workflowCatalog);
+    if (chosen) {
+      answers = applyWorkflowsToSetupAnswers(workflowCatalog, answers, chosen);
+      if (save()) consumeHandoffSource('features');
+    }
+  }
+  $('catalog-error').hidden = true;
+  $('setup-form').hidden = false;
+  $('reset').disabled = false;
+  render();
 }
-render();
+
+$('retry-catalog').addEventListener('click', async () => {
+  await startQuestionnaire();
+  if (!$('setup-form').hidden) $('step-title').focus();
+});
+await startQuestionnaire();

@@ -17,6 +17,25 @@ const dataFrom = text => JSON.parse(text.match(/```json\n([\s\S]*)\n```$/)[1]);
 const complete = () => ({...createAnswers(),region:'충남',schoolName:'가상고',schoolLevel:'고등학교',academicYear:'2027',subjects:'과학',classes:'1학년 1반',homeroom:'no',notionLocation:'help',sharing:'private',moduleChoice:'none',formChoice:'none',timetable:'empty',neis:'later',demo:'empty'});
 const rehash = value => {const {bundle_digest, ...body} = value; return {...body,bundle_digest:createHash('sha256').update(canonicalJSON(body)).digest('hex')};};
 
+test('new setup includes basic relations and one linked sample, while empty, custom and legacy choices stay independent', () => {
+  const defaults = createAnswers(catalog);
+  const answers = {...complete(), demo: defaults.demo, workflows: defaults.workflows};
+  const prompt = buildPrompt(answers, catalog);
+  const data = dataFrom(prompt);
+  assert.equal(data.Q09.demo, 'linked');
+  assert.deepEqual(data.Q05W, createWorkflowSelection(catalog, 'basic'));
+  assert.ok(Object.values(data.Q05.modules).every(enabled => !enabled));
+  assert.equal(dataFrom(buildPrompt({...answers, workflows: null, demo: 'empty'}, catalog)).Q05W, undefined);
+  const custom = createWorkflowSelection(catalog, 'custom', ['class_hub']);
+  const emptyPrompt = buildPrompt({...answers, demo: 'empty', workflows: custom}, catalog);
+  assert.equal(dataFrom(emptyPrompt).Q09.demo, false);
+  assert.deepEqual(dataFrom(emptyPrompt).Q05W, custom);
+  assert.equal(dataFrom(buildPrompt({...answers, demo: 'sample'}, catalog)).Q09.demo, true);
+  const unanswered = {...answers};
+  delete unanswered.demo;
+  assert.ok(validateStep(unanswered, 4, catalog).some(error => error.field === 'demo'));
+});
+
 test('three presets select exact features and transparent module dependencies', () => {
   const basic = createWorkflowSelection(catalog,'basic');
   const recommended = createWorkflowSelection(catalog,'recommended');

@@ -22,7 +22,7 @@ state는 수첩 하나의 설치 기록이다. 삭제하거나 Git에 올리지 
 python -m teacher_planner recover --id 실제_객체_UUID
 ```
 
-도구는 연결 계정과 제목·부모 또는 뷰 종류·원본을 검사한다. 페이지 레이아웃 블록은 부모·유형·내용과 하위 블록 구조까지 검사한다. 완료 후 원래 명령을 재실행한다.
+도구는 연결 계정과 제목·부모 또는 뷰 종류·원본을 검사한다. 기본 연결 예시를 복구할 때는 가상 학생의 학생 ID(`DEMO-001`)와 학급, 상담 기록의 `학생` 속성이 가리키는 페이지 ID도 대조한다. 페이지 레이아웃 블록은 부모·유형·내용과 하위 블록 구조까지 검사한다. 완료 후 원래 명령을 재실행한다.
 
 **각 섹션에서 `create_database`로 만든 첫 연결 뷰**는 새 데이터베이스 컨테이너까지 생성하기 때문에 자동 recover가 거부된다. 주간 캘린더를 처음 만드는 요청도 여기에 해당한다. AI는 뷰를 fetch하고 그 부모 데이터베이스의 부모 페이지가 `pending.payload.create_database.parent.page_id`와 일치하는지, 이름·종류·data source ID도 일치하는지 확인한다. 일치하면 state의 `objects[pending.key]`에 `{id, object, parent, type, name}`을 기록하고 `pending`만 제거한다. 다른 기록은 보존한다.
 

@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import shlex
 import sys
 import tempfile
 from datetime import date, datetime
@@ -9,7 +10,7 @@ from time import sleep
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .client import Client, NotionError
-from .install import Journal, compact, fingerprint, install, locked, page_id
+from .install import Journal, compact, fingerprint, install, locked, page_id, validate_linked_sample
 from .model import academic_label, blueprint, config, dashboard_views, reciprocal_property, selected
 from .timetable import apply_changes, changes, read_rows
 
@@ -116,6 +117,7 @@ def main(argv=None):
                     report['semester'] = c['semester']
                 from .forms import selected_forms
                 report['forms'] = [f['title'] for f in selected_forms(c)]
+                report['demo'] = c['demo']
                 report['meal_display'] = '홈 급식 칸; NEIS 연결 후 날짜별 조회 결과 표시'
                 from .layout_contract import load_contract
                 report['layout_contract'] = load_contract()['id']
@@ -142,15 +144,20 @@ def main(argv=None):
             with locked(args.state):
                 client = Client(os.getenv('NOTION_TOKEN'))
                 url = install(client, c, args.parent, args.state)
+                journal = Journal(args.state, client)
                 if reviewed:
-                    journal = Journal(args.state, client)
                     journal.data['reviewed_layout'] = reviewed
                     journal.save()
             print('데이터 구조 생성 완료: ' + url)
             print('설치 마무리 필요: ' + ('검토한 배치 파일' if reviewed else 'layout-plan') + '에 따라 MCP/UI로 배치·전체 너비·접기를 적용하세요.')
-            if 'workflows' in c:
-                print('연결 기능의 상세보기는 workflow-plan을 따라 MCP/UI로 구성하고 verify-workflows로 실제 증거를 검사하세요.')
-            print('python -m teacher_planner verify --state ' + args.state + ' --layout-snapshot .local/layout-snapshot.json 으로 기능과 화면을 함께 검증하세요.')
+            verify_args = ['python', '-m', 'teacher_planner', 'verify', '--state', args.state,
+                           '--layout-snapshot', '.local/layout-snapshot.json']
+            if journal.data.get('workflow_plan', {}).get('record_views'):
+                print('연결 기능의 상세보기는 workflow-plan에 따라 MCP/UI로 구성하고 실제 증거를 기록하세요.')
+                verify_args.extend(['--workflow-snapshot', '.local/workflow-snapshot.json'])
+            if args.reviewed_bundle:
+                verify_args.extend(['--reviewed-bundle', args.reviewed_bundle])
+            print('기능과 화면을 함께 검증하세요.\n' + shlex.join(verify_args))
         elif args.command == 'import-timetable':
             c = config(args.config)
             rows = read_rows(args.file, c)
@@ -237,6 +244,8 @@ def main(argv=None):
                 else:
                     obj = client.request('GET', pending['endpoint'] + '/' + page_id(args.id))
                     validate_recovery(pending, obj)
+                    if j.data.get('config', {}).get('demo') == 'linked':
+                        validate_linked_sample(pending['key'], pending['payload'], obj)
                 j.data['objects'][pending['key']] = compact(obj)
                 j.data.pop('pending')
                 j.save()

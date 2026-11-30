@@ -278,17 +278,142 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(9, len(state['databases']))
         self.assertNotIn('attendance', state['databases'])
 
-    def test_demo_is_opt_in(self):
+    def test_explicit_empty_demo_is_preserved(self):
+        self.c['demo'] = False
         self.install()
         state = json.loads(self.path.read_text())
         self.assertFalse(any(k.startswith('seed:demo:') for k in state['objects']))
 
-    def test_demo_rows_have_valid_student_relationships(self):
-        self.c['demo'] = True
+    def test_default_template_seeds_one_connected_example_in_the_homeroom(self):
+        self.assertEqual('linked', self.c['demo'])
+        self.assertEqual('basic', self.c['workflows']['preset'])
+        self.c['classes'].insert(0, {'name': '2학년 4반', 'grade': 2, 'class_name': '4', 'homeroom': False})
         self.install()
         state = json.loads(self.path.read_text())
+        objects = state['objects']
+        self.assertEqual({'seed:demo:student', 'seed:demo:counseling'},
+                         {key for key in objects if key.startswith('seed:demo:')})
+        student_id = objects['seed:demo:student']['id']
+        counseling_id = objects['seed:demo:counseling']['id']
+        class_id = objects['seed:class:1']['id']
+        student = self.api.objects['/pages/' + student_id]['properties']
+        counseling = self.api.objects['/pages/' + counseling_id]['properties']
+        self.assertEqual([{'id': student_id}], counseling['학생']['relation'])
+        self.assertEqual([{'id': counseling_id}], student['상담 기록']['relation'])
+        self.assertEqual([{'id': class_id}], student['학급']['relation'])
+        self.assertEqual([{'id': student_id}], self.api.objects['/pages/' + class_id]['properties']['학생 명단']['relation'])
+        self.assertEqual('도서관 이용 방법', counseling['주제']['rich_text'][0]['text']['content'])
+        self.assertEqual('다음 독서 시간에 읽을 책 한 권을 골라 보기로 함.', counseling['합의 사항']['rich_text'][0]['text']['content'])
+        self.assertEqual('종결', counseling['상태']['select']['name'])
+        self.assertEqual(self.c['academic_year'], counseling['학년도']['number'])
+        self.assertFalse(student['보관']['checkbox'])
+        self.assertFalse(counseling['보관']['checkbox'])
+        for name in ('lessons:자료', 'lessons:시간표', 'lessons:학급'):
+            self.assertTrue(state['reciprocal_relations'][name]['complete'])
+        self.assertEqual([], verify_remote(self.api, state))
+
+    def test_sample_retry_reuses_student_in_first_teaching_class_without_homeroom(self):
+        self.c['modules'] = dict.fromkeys(self.c['modules'], False)
+        self.c['classes'][0]['homeroom'] = False
+        request = self.api.request
+
+        def reject_example(method, path, payload=None):
+            if method == 'POST' and path == '/pages' and '상담일' in payload['properties']:
+                raise NotionError('rate limit', 429)
+            return request(method, path, payload)
+
+        with patch.object(self.api, 'request', side_effect=reject_example), self.assertRaises(NotionError):
+            self.install()
+        before = json.loads(self.path.read_text())
+        self.assertNotIn('seed:demo:counseling', before['objects'])
+        original_student = before['objects']['seed:demo:student']['id']
+        self.install()
+        self.install()
+        state = json.loads(self.path.read_text())
+        self.assertEqual(9, len(state['databases']))
+        students = self.api.pages(state['databases']['students']['data_source_id'])
+        consultations = self.api.pages(state['databases']['counseling']['data_source_id'])
+        self.assertEqual([original_student], [row['id'] for row in students])
+        self.assertEqual(1, len(consultations))
+        self.assertEqual([{'id': original_student}], consultations[0]['properties']['학생']['relation'])
+        self.assertEqual([{'id': state['objects']['seed:class:0']['id']}], students[0]['properties']['학급']['relation'])
+
+    def test_linked_sample_recovery_checks_identity_and_rechecks_before_completion(self):
+        request = self.api.request
+
+        def lose_sample_response(method, path, payload=None):
+            result = request(method, path, payload)
+            if method == 'POST' and path == '/pages' and (
+                    '학생 ID' in payload['properties'] or '상담일' in payload['properties']):
+                raise NotionError('lost response')
+            return result
+
+        def recover(page):
+            with patch('teacher_planner.cli.Client', return_value=self.api), \
+                    patch('sys.stderr', new=io.StringIO()), patch('sys.stdout', new=io.StringIO()):
+                return main(['recover', '--state', str(self.path), '--id', page['id']])
+
+        for source, form, bad_fields in [
+                ('students', 'student', {'학생 ID': {'rich_text': []}, '학급': {'relation': []}}),
+                ('counseling', 'counseling', {'학생': {'relation': [{'id': str(uuid4())}]}})]:
+            with patch.object(self.api, 'request', side_effect=lose_sample_response), self.assertRaises(NotionError):
+                self.install()
+            state = json.loads(self.path.read_text())
+            self.assertEqual('seed:demo:' + form, state['pending']['key'])
+            remote_id = self.api.pages(state['databases'][source]['data_source_id'])[0]['id']
+            page = self.api.objects['/pages/' + remote_id]
+            for field, bad_value in bad_fields.items():
+                before = self.path.read_bytes()
+                with patch.dict(page['properties'], {field: bad_value}):
+                    self.assertEqual(1, recover(page))
+                self.assertEqual(before, self.path.read_bytes())
+            self.assertEqual(0, recover(page))
+            with patch.dict(page['properties'], bad_fields), self.assertRaisesRegex(ValueError, '연결 예시'):
+                self.install()
+            self.assertFalse(json.loads(self.path.read_text()).get('complete'))
+
+        self.install()
+        state = json.loads(self.path.read_text())
+        self.assertTrue(state['complete'])
+        for key in ('student', 'counseling'):
+            sample_id = state['objects']['seed:demo:' + key]['id']
+            del self.api.objects['/pages/' + sample_id]
+        self.api.calls.clear()
+        self.install()
+        self.assertTrue(all(method == 'GET' for method, _, _ in self.api.calls))
+
+    def test_sample_config_modes(self):
+        path = self.path.with_name('config.json')
+        del self.c['demo']
+        path.write_text(json.dumps(self.c))
+        self.assertEqual('linked', config(path)['demo'])
+        del self.c['workflows']
+        path.write_text(json.dumps(self.c))
+        self.assertEqual('basic', config(path)['workflows']['preset'])
+        for value in (False, True, 'linked'):
+            self.c['demo'] = value
+            path.write_text(json.dumps(self.c))
+            loaded = config(path)
+            self.assertEqual(value, loaded['demo'])
+            self.assertNotIn('workflows', loaded)
+        for value in (0, 1, None, 'true', 'all', []):
+            self.c['demo'] = value
+            path.write_text(json.dumps(self.c))
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'demo'):
+                config(path)
+
+    def test_demo_rows_have_valid_student_relationships(self):
+        self.c['demo'] = True
+        self.c.pop('workflows')
+        self.install()
+        state = json.loads(self.path.read_text())
+        self.assertIn('seed:demo:agenda', state['objects'])
+        self.assertIn('seed:demo:submission', state['objects'])
+        self.assertNotIn('workflow_plan', state)
         counseling = self.api.objects['/pages/' + state['objects']['seed:demo:counseling']['id']]
         self.assertEqual(state['objects']['seed:demo:student']['id'], counseling['properties']['학생']['relation'][0]['id'])
+        self.assertEqual('예정', counseling['properties']['상태']['select']['name'])
+        self.assertNotIn('주제', counseling['properties'])
 
     def test_config_or_parent_change_refused(self):
         self.install()

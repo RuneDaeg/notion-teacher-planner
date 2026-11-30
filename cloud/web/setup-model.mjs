@@ -1,6 +1,6 @@
 // Browser-only questionnaire contract. No persistence, network, or install side effects.
-import {normalizeWorkflowSelection, validateWorkflowSelection, workflowPromptLines} from './workflow-model.mjs';
-export const QUESTIONNAIRE_VERSION = 3;
+import {createWorkflowSelection, normalizeWorkflowSelection, validateWorkflowSelection, workflowPromptLines} from './workflow-model.mjs';
+export const QUESTIONNAIRE_VERSION = 4;
 const REPOSITORY = 'https://github.com/RuneDaeg/notion-teacher-planner';
 const DAILY_SERVICE = 'https://notion-teacher-planner.rune-daeg.workers.dev';
 
@@ -52,19 +52,20 @@ export const QUESTIONS = Object.freeze({
     {value: 'daily', label: '① 둘 모두 하루 한 번 자동 갱신'}, {value: 'meal', label: '② 필요할 때 중식만 가져오기'},
     {value: 'calendar', label: '③ 필요할 때 학사일정만 가져오기'}, {value: 'manual-both', label: '④ 필요할 때 둘 모두 가져오기'}, {value: 'later', label: '⑤ 나중에 연결하기'},
   ]),
-  Q09: question('Q09', '처음에는 어떤 기록으로 시작할까요? ① 빈 수첩으로 시작하기(추천) ② 사용법을 볼 수 있도록 가상 예시 기록 넣기', [
-    {value: 'empty', label: '① 빈 수첩으로 시작하기(추천)'}, {value: 'sample', label: '② 사용법을 볼 수 있도록 가상 예시 기록 넣기'},
+  Q09: question('Q09', '처음에는 어떤 기록으로 시작할까요? ① 빈 수첩으로 시작하기 ② 가상 학생 1명과 연결된 상담 1건 넣기(기본)', [
+    {value: 'empty', label: '① 빈 수첩으로 시작하기'}, {value: 'linked', label: '② 가상 학생 1명과 연결된 상담 1건 넣기(기본)'},
   ]),
   Q10: question('Q10', '수첩 제목이나 자주 쓰는 업무 사이트 바로가기를 지정할까요? 제목은 기본 ‘교무수첩 데스크’를 쓸 수 있습니다. 바로가기는 이름과 주소를 적거나 ‘나중에’라고 답해주세요.'),
 });
 
-export function createAnswers() {
+export function createAnswers(workflowCatalog) {
   return {
     region: '', schoolName: '', schoolLevel: '', schoolDeferred: false,
     academicYear: '', teacher: '교사', subjects: '', classes: '', homeroom: '', homeroomClass: '',
     notionUrl: '', notionLocation: '', sharing: '', modules: [], moduleChoice: '', forms: [], formChoice: '', formMode: '',
     timetable: '', comciganSchoolCode: '', comciganTeacherId: '', comciganHelp: false, periods: '7', periodTimes: '',
-    neis: '', demo: '', title: '교무수첩 데스크', bookmarks: '', workflows: null,
+    neis: '', demo: 'linked', title: '교무수첩 데스크', bookmarks: '',
+    workflows: workflowCatalog ? createWorkflowSelection(workflowCatalog, 'basic') : null,
   };
 }
 
@@ -73,6 +74,7 @@ export function createAnswers() {
 export function normalizeAnswers(answers) {
   const result = createAnswers();
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return result;
+  if (!Object.hasOwn(answers, 'demo')) result.demo = '';
   for (const key of Object.keys(result)) {
     if (!Object.hasOwn(answers, key)) continue;
     const value = answers[key];
@@ -172,7 +174,7 @@ export function validateStep(answers, step, workflowCatalog) {
     if (['daily', 'meal', 'calendar', 'manual-both'].includes(a.neis) && (a.schoolDeferred || !asText(a.region) || !asText(a.schoolName) || !asText(a.schoolLevel))) add('neis', '학교 연동에는 지역·학교명·학교급이 필요합니다. 첫 단계에서 학교 정보를 입력하거나 나중에 연결하기를 선택해주세요.');
   }
   if (step === 4) {
-    choice('demo', ['empty', 'sample'], '빈 수첩 또는 가상 예시 기록을 선택해주세요.');
+    choice('demo', ['empty', 'linked', 'sample'], '빈 수첩 또는 가상 예시 기록을 선택해주세요.');
     required('title', '수첩 제목을 입력해주세요.');
     const links = asText(a.bookmarks).match(/\b[a-z][a-z\d+.-]*:\/\/[^\s<>]+|\b(?:javascript|data):[^\s]*/gi) ?? [];
     if (links.some(link => {
@@ -199,9 +201,16 @@ function answerRecord(a, workflowCatalog) {
       ...(a.timetable === 'comcigan' ? {school_code: a.comciganHelp ? '' : a.comciganSchoolCode, teacher_id: a.comciganHelp ? '' : a.comciganTeacherId, needs_help: a.comciganHelp} : {}),
       ...(a.timetable === 'file' ? {file_status: 'AI 대화에서 첨부·검증 필요, 미제공 시 연동 대기'} : {})},
     Q08: {method: a.neis, status: a.neis === 'later' ? '나중에' : '설치 후 실제 연결·조회 검증 필요', connected: false, daily_sync_enabled: false},
-    Q09: {demo: a.demo === 'sample'},
+    Q09: {demo: a.demo === 'linked' ? 'linked' : a.demo === 'sample'},
     Q10: {title: a.title, bookmarks_answer: a.bookmarks || '나중에'},
   };
+}
+
+export function starterRecordInstruction(demo) {
+  if (demo === 'linked') return '새 수첩의 config에 demo:"linked"를 적용하세요. [예시] 가상학생 1명과 [예시] 적응 상담 1건을 만들고 상담의 학생 관계형에 그 학생 페이지를 지정하세요. 학생 페이지에서 해당 상담을 열 수 있는지 확인하고, 재시도 시 같은 예시를 중복 생성하지 마세요.';
+  if (demo === 'empty') return '새 수첩의 config에 demo:false를 적용하고 예시 기록은 만들지 마세요.';
+  if (demo === 'sample') return '이전 설문에서 전체 가상 예시를 선택했습니다. 새 수첩의 config에 demo:true를 적용해 기존 선택을 유지하세요.';
+  return '';
 }
 
 export function summarizeAnswers(answers, workflowCatalog) {
@@ -232,7 +241,9 @@ export function buildPrompt(answers, workflowCatalog) {
     'teacher_planner/layout_contract.json의 teacher-desk-layout-v1 / 버전 1과 docs/DEFAULT_TEMPLATE.md를 필수 공통 배치로 사용하세요. 네 핵심 페이지 모두 전체 너비 켜기·작은 텍스트 끄기로 만들고 실제 메뉴에서 확인하세요. 홈 빠른 실행 4열, 전폭 주간 시간표, 오늘 수업 관리용 목록 닫힌 접기, 중식/할 일·마감 40/60, 출결/상담 50/50, 진도/평가 55/45, 전폭 캘린더, 하단 문서 보관실과 원본 링크 닫힌 접기를 지키세요. 세 하위 업무 페이지도 계약의 행·열·폭·접기를 그대로 따르세요. 선택하지 않은 기능만 빼고 남은 열의 폭을 정규화하며 빈 열은 두지 마세요. 모든 DB를 세로로 나열하거나 제목만 열 안에 놓는 배치로 대체하지 마세요.',
     '도구 명세에 없는 full_width·열 비율·접기 API 필드를 추측하지 마세요. 지원되지 않는 배치는 실제 MCP/UI로 마무리하세요. docs/ACCEPTANCE.md에 따라 네 페이지의 실제 블록 트리·부모·순서·연결 DB·탭·필터를 생성 후 다시 조회하고, 네 화면·각 전체 너비 메뉴·열 폭·닫힌 접기를 실제 캡처로 확인하세요. 증거는 .local/에만 보관하고 실제 재조회 스냅샷을 verify-layout --snapshot .local/layout-snapshot.json --report .local/layout-report.json으로 대조하세요. 계획 JSON·생성된 ID 수·모의 화면을 실제 검증으로 대신하지 마세요. 기능 설치·배치 재현·선택 연동을 따로 보고하며 기능과 배치가 모두 확인되기 전에는 기본 템플릿 설치 완료라고 하지 마세요. 화면 접근이 없거나 증거가 부족하면 배치 확인 대기와 남은 차이를 알려주세요.',
   ];
+  tasks.push(starterRecordInstruction(a.demo));
   if (a.workflows !== null && a.workflows !== undefined) tasks.push(...workflowPromptLines(workflowCatalog, a.workflows, {mode: 'install'}));
+  else tasks.push('상세 보기 연결 구성은 보류했습니다. 새 설치 config에서 workflows를 생략하고 기본 원본 관계는 유지하세요.');
   if (a.formChoice === 'select') tasks.push(a.formMode === 'native'
     ? '양식은 docs/FORMS.md에 따라 실제 Notion UI의 ‘새로 만들기 → 새 템플릿’에 등록하고 드롭다운과 본문을 검증해주세요. UI 등록 도구가 없으면 가능한 복사용 양식을 준비하고 메뉴 등록이 남았다고 명시하세요. 특정 학생·날짜·기본/반복 템플릿을 임의로 지정하지 마세요.'
     : '양식은 선택한 빈 본문을 복사해서 쓰는 양식 모음으로 준비해주세요. Notion 새 템플릿 메뉴에 등록했다고 보고하지 마세요.');

@@ -29,7 +29,7 @@ test('default answers never imply optional consent or infer a school year', () =
   assert.equal(first.moduleChoice, '');
   assert.equal(first.formChoice, '');
   assert.equal(first.neis, '');
-  assert.equal(first.demo, '');
+  assert.equal(first.demo, 'linked');
   first.modules.push('meeting');
   assert.deepEqual(second.modules, []);
   assert.ok(validateStep(second, 2).some(error => error.field === 'moduleChoice'));
@@ -72,7 +72,7 @@ test('annual onboarding needs no semester and discards the old answer in new pro
     const answers = complete({semester});
     assert.deepEqual(errorsFor(answers), []);
     const prompt = buildPrompt(answers), data = dataFrom(prompt);
-    assert.equal(data.questionnaire_version, 3);
+    assert.equal(data.questionnaire_version, QUESTIONNAIRE_VERSION);
     assert.equal(data.notebook_scope, 'academic_year');
     assert.deepEqual(data.Q02, {academic_year: 2026, teacher: '교사'});
     assert.equal(Object.hasOwn(normalizeAnswers(answers), 'semester'), false);

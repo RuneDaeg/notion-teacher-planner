@@ -14,7 +14,7 @@ async function editWorkWidths(page) {
   await expectWorkWidths(page, [50, 50]);
 }
 
-async function completeQuestionnaire(page, { dailySync = false } = {}) {
+async function completeQuestionnaire(page, { dailySync = false, empty = false } = {}) {
   await page.goto('/setup');
   if (dailySync) {
     await page.locator('#region').fill('충남');
@@ -38,9 +38,101 @@ async function completeQuestionnaire(page, { dailySync = false } = {}) {
   await page.locator('#periods').fill('8');
   await page.locator(dailySync ? '#neis-daily' : '#neis-later').check();
   await page.locator('#next').click();
-  await page.locator('#demo-empty').check();
+  if (empty) await page.locator('#demo-empty').check();
   await page.locator('#next').click();
 }
+
+async function reviewLayout(page) {
+  const tabs = page.locator('#preview-tabs [role="tab"]');
+  await expect(tabs).toHaveCount(4);
+  for (const tab of await tabs.all()) await tab.click();
+  await page.locator('#review-confirm').check();
+  return page.locator('#preview-prompt-output').inputValue();
+}
+
+test('new setup requests one related sample and basic workflows without enabling optional modules', async ({ page }) => {
+  await completeQuestionnaire(page);
+  await expect(page.locator('footer')).toContainText('공통 질문지 v4');
+  const prompt = await page.locator('#prompt-output').inputValue();
+  const data = JSON.parse(prompt.match(/```json\n([\s\S]*)\n```$/)[1]);
+  expect(data.Q05W.preset).toBe('basic');
+  expect(data.Q05W.features.sort()).toEqual(['class_hub', 'lesson_links', 'student_history']);
+  expect(Object.values(data.Q05.modules)).not.toContain(true);
+  expect(data.Q09.demo).toBe('linked');
+  await page.getByRole('link', { name: /이 설정으로 네 화면/ }).click();
+  await expect(page.locator('#preview-shell')).toBeVisible();
+  expect(await reviewLayout(page)).toContain('demo:"linked"');
+});
+
+test('empty choice survives a preview reload and clears when importing an independent layout file', async ({ page }) => {
+  await completeQuestionnaire(page, { empty: true });
+  await page.getByRole('link', { name: /이 설정으로 네 화면/ }).click();
+  await expect(page.locator('#preview-shell')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#preview-shell')).toBeVisible();
+  expect(await reviewLayout(page)).toContain('demo:false');
+  const downloading = page.waitForEvent('download');
+  await page.locator('#download-bundle').click();
+  const file = await downloading;
+  const path = await file.path();
+  const bundle = JSON.parse(await readFile(path, 'utf8'));
+  expect(bundle.selection).not.toHaveProperty('demo');
+  await page.locator('#load-bundle').setInputFiles(path);
+  await expect(page.locator('#page-progress')).toHaveText('1 / 4 확인');
+  expect(await reviewLayout(page)).not.toContain('demo:false');
+  await page.reload();
+  expect(await reviewLayout(page)).not.toContain('demo:false');
+});
+
+test('older preview drafts reuse the existing setup sample choice and preserve their own layout', async ({ page }) => {
+  await page.goto('/preview');
+  await page.evaluate(() => {
+    sessionStorage.setItem('teacher-planner-setup-v1', JSON.stringify({version: 3, answers: {demo: 'sample', periods: '5'}}));
+    sessionStorage.setItem('teacher-planner-preview-v1', JSON.stringify({version: 2,
+      selection: {modules: [], forms: [], homeroom: false, school_links: false, periods: 8}, layout_overrides: {},
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('#preview-periods')).toHaveValue('8');
+  expect(await reviewLayout(page)).toContain('demo:true');
+});
+
+test('an older questionnaire keeps its full sample and deferred workflow choice on reload', async ({ page }) => {
+  await page.goto('/setup');
+  await page.evaluate(() => sessionStorage.setItem('teacher-planner-setup-v1', JSON.stringify({
+    version: 3, answers: {demo: 'sample', workflows: null}, step: 4, highestStep: 4,
+  })));
+  await page.reload();
+  await expect(page.getByRole('radio', { name: '이전 설문의 전체 가상 예시 유지' })).toBeChecked();
+  await page.locator('#previous').click();
+  await page.locator('#previous').click();
+  await expect(page.getByRole('button', { name: '연결 구성은 나중에' })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#workflows-preset-basic').click();
+  await page.getByRole('button', { name: '연결 구성은 나중에' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '연결 구성은 나중에' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('setup keeps a saved workflow choice while the catalog is unavailable', async ({ page }) => {
+  await page.goto('/setup');
+  await expect(page.locator('#region')).toBeVisible();
+  const draft = JSON.stringify({
+    version: 4, step: 2, highestStep: 2,
+    answers: {workflows: {preset: 'basic', features: ['student_history', 'class_hub', 'lesson_links']}, demo: 'empty'},
+  });
+  await page.evaluate(value => sessionStorage.setItem('teacher-planner-setup-v1', value), draft);
+  const catalogRoute = '**/workflow-catalog.json';
+  await page.route(catalogRoute, route => route.fulfill({status: 503, body: 'unavailable'}));
+  await page.reload();
+  await expect(page.locator('#catalog-error')).toBeVisible();
+  await expect(page.locator('#setup-form')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('teacher-planner-setup-v1'))).toBe(draft);
+  await page.unroute(catalogRoute);
+  await page.getByRole('button', {name: '다시 불러오기'}).click();
+  await expect(page.locator('#workflows-preset-basic')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#step-title')).toBeFocused();
+  await expect(page.locator('#catalog-error')).toBeHidden();
+});
 
 test('daily sync setup prompt points to the public Worker', async ({ page }) => {
   await completeQuestionnaire(page, { dailySync: true });
@@ -55,6 +147,7 @@ test('daily sync setup prompt points to the public Worker', async ({ page }) => 
 
 test('a recommended preset keeps custom columns and exports all four pages', async ({ page }) => {
   await page.goto('/preview');
+  await expect(page.locator('#preview-workflow-picker-preset-basic')).toHaveAttribute('aria-pressed', 'true');
   await editWorkWidths(page);
   await page.getByRole('link', { name: '기능 · 예시', exact: true }).click();
   await page.locator('#workflow-picker-preset-recommended').click();

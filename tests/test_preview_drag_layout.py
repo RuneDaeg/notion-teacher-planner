@@ -254,11 +254,13 @@ class ReviewedInstallationStateTests(unittest.TestCase):
             folder = Path(folder)
             bundle_path, state_path = folder / 'bundle.json', folder / 'state.json'
             bundle_path.write_text(json.dumps(bundle))
-            with patch('teacher_planner.cli.Client', return_value=api), redirect_stdout(io.StringIO()):
+            with patch('teacher_planner.cli.Client', return_value=api), redirect_stdout(io.StringIO()) as out:
                 result = main(['install', '--config', str(root / 'config.example.json'), '--parent', api.parent,
                                '--reviewed-bundle', str(bundle_path), '--state', str(state_path), '--apply'])
             self.assertEqual(0, result)
             state = json.loads(state_path.read_text())
+            self.assertIn('--workflow-snapshot .local/workflow-snapshot.json', out.getvalue())
+            self.assertIn('--reviewed-bundle', out.getvalue())
             self.assertEqual(bundle, state['reviewed_layout'])
             self.assertFalse(state['layout_acceptance']['layout_complete'])
 

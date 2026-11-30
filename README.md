@@ -42,6 +42,8 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 ## 필요한 기능을 예시로 보고 고르기
 
+**새 수첩에는 연결 예시 한 쌍이 들어갑니다.** 학생 명단에서 `[예시] 가상학생`을 열면 `상담 기록`에서 `[예시] 적응 상담`을 볼 수 있고, 상담 페이지의 `학생`을 누르면 같은 학생으로 돌아갑니다. 학생은 설정한 담임 학급에, 비담임이면 첫 담당 학급에 연결됩니다. 기록 없이 시작하려면 설치 설문 마지막 단계에서 **빈 수첩으로 시작하기**를 고르세요. 학생·상담 관계는 그대로 사용할 수 있습니다.
+
 [기능 선택과 예시](https://notion-teacher-planner.rune-daeg.workers.dev/features)에서 가상 학생·학급·업무의 연결 모습을 확인하고 **기본 설정·추천 설정·커스텀** 중 고르세요. 학생별 기록, 학급별 공간, 수업 준비 연결, 후속 업무, PARA, 제출물 수합, 평가 범위, 학생별 평가·피드백, 담당 교직원 연결까지 9개 기능을 제공합니다.
 
 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 앞의 7개와 필요한 모듈을 포함합니다. 학생별 평가·피드백과 교직원 연결은 커스텀에서 선택할 수 있습니다. 모두 선택할 수도 있지만 전체가 기본값은 아닙니다. 선택 내용은 설치·수정 요청문과 미리보기 설계 파일로 전달하며, **웹의 가상 예시는 실제 Notion 설치가 아닙니다.** AI가 원본 관계와 해당 학생·학급·프로젝트의 상세 보기를 구성한 뒤 확인합니다. [기능별 연결과 사용법](docs/WORKFLOWS.md)을 참고하세요.
@@ -139,7 +141,7 @@ mkdir -p .local
 cp config.example.json .local/config.json
 ```
 
-`.local/config.json`에 학년도·교사·반·교과·추가 모듈을 입력합니다. 새 설치에는 수첩 전체의 학기를 지정하지 않으며, 루트 제목은 `{academic_year}학년도 · {title}`로 표시합니다. 기존 설정의 `semester`는 호환성을 위해 그대로 두고 원래 설치 상태와 함께 재사용합니다. 학교급은 설명용 메타데이터입니다. 담임이 아니면 `homeroom`을 `false`로 설정합니다. 시연용 가상 기록을 원할 때만 `demo`를 `true`로 바꿉니다.
+`.local/config.json`에 학년도·교사·반·교과·추가 모듈을 입력합니다. 새 설치에는 수첩 전체의 학기를 지정하지 않으며, 루트 제목은 `{academic_year}학년도 · {title}`로 표시합니다. 기존 설정의 `semester`는 호환성을 위해 그대로 두고 원래 설치 상태와 함께 재사용합니다. 학교급은 설명용 메타데이터입니다. 담임이 아니면 `homeroom`을 `false`로 설정합니다. 기본 예시 한 쌍은 `"demo": "linked"`로 지정합니다. 예시를 빼려면 `"demo": false`로 바꾸세요. 기존의 `"demo": true` 설정은 전체 예시를 사용하는 이전 방식을 유지합니다.
 
 선택적인 `dashboard` 설정으로 즐겨찾기·외부 자료 링크·표시 교시 수를 지정할 수 있습니다. 공유 페이지·설문·NEIS·에듀파인 주소를 선택적으로 입력합니다. 비어 있는 링크는 설정 안내로 표시합니다. 이 바로가기 설정은 페이지·설문 생성이나 자동 로그인·데이터 연동을 수행하지 않으며, 학사일정 연동은 아래 별도 명령으로 실행합니다. [설정 예시](docs/DEFAULT_TEMPLATE.md#교사별-설정)를 확인하세요.
 
@@ -166,8 +168,12 @@ Python REST는 원본 DB·관계·뷰·시간표를 만드는 기능 설치 경�
 ```bash
 python -m teacher_planner verify-layout --snapshot .local/layout-snapshot.json --report .local/layout-report.json
 # 기능을 다시 조회하고 수집한 화면 증거와 함께 최종 판정
-python -m teacher_planner verify --state .local/state.json --layout-snapshot .local/layout-snapshot.json
+# 새 기본 수첩에서 실제 배치와 관계별 상세 보기를 모두 확인한 뒤 실행
+python -m teacher_planner verify --state .local/state.json --layout-snapshot .local/layout-snapshot.json \
+  --workflow-snapshot .local/workflow-snapshot.json
 ```
+
+상세 보기를 선택하지 않은 설치는 `--workflow-snapshot`을 생략합니다. 학생이나 수업 기록이 없어 실제로 열어 볼 수 없는 상세 보기는 확인 대기로 남깁니다.
 
 스냅샷은 실제 재조회·화면 확인에서 수집합니다. 이 명령이 Notion을 자동 촬영하거나 계획을 실제 화면으로 검증하는 것은 아닙니다. `verify --core-only`의 통과는 기능만 확인한 결과입니다. 기본 `verify`는 배치 증거가 없으면 배치 미완료로 종료하며, `--layout-snapshot`을 포함한 최종 검증에서 기능·배치를 함께 확인합니다. 기능 설치·배치 재현·클라우드 연결의 확인 결과를 각각 구분합니다.
 

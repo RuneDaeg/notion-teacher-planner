@@ -19,6 +19,9 @@ class StudentHistoryTests(unittest.TestCase):
         self.path = Path(temporary.name) / 'state.json'
         self.api = FakeNotion()
         self.config = config(ROOT / 'config.example.json')
+        # Exercise the original single-pair schema and recovery of legacy installations.
+        self.config.pop('workflows', None)
+        self.config['demo'] = False
         self.config['modules'] = dict.fromkeys(self.config['modules'], False)
         self.definitions = {d['key']: d['properties'] for d in blueprint()['databases']}
 

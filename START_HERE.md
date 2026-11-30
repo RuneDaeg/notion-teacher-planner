@@ -28,12 +28,12 @@
 
 시간표를 가져오는 경로는 날짜가 포함된 CSV/JSON 파일 또는 선택형 컴시간 웹 연동입니다. 웹 연동을 요청한 교사에게는 학교 코드·교사 번호를 받습니다. Notion에 반영하려면 담당 반·교과를 확인하고, 시간표에 정확한 시각을 표시하려면 실제 교시별 시작·종료 시각도 받습니다. 웹 방식에서 교시 시각을 생략하면 날짜만 표시합니다. 학교나 교사 번호를 임의로 추정하지 않으며, 조회 결과가 해당 교사의 담당 수업과 맞는지 확인합니다. 한국 교사는 Asia/Seoul을 기본값으로 제안합니다. 추가 기능은 교사에게 선택받은 것만 켭니다. 토큰을 채팅으로 보내라고 하지 않습니다.
 
-Q05W 또는 [기능 선택 화면](https://notion-teacher-planner.rune-daeg.workers.dev/features)의 답을 받으면 [docs/WORKFLOWS.md](docs/WORKFLOWS.md)를 따릅니다. 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 첫 7개와 출결·제출물/평가·채점/학부모 연락/회의록, 커스텀은 9개 중 명시한 선택입니다. 선택 요약에 필요한 모듈을 함께 표시하고 웹에서 이미 확정한 답을 다시 묻지 않습니다. 이전 설정에 `workflows`가 없으면 새 기능을 넣지 않으며 기존 config·state를 보존합니다. `/features`의 가상 예시는 설명 자료이며 실제 Notion이나 설치 성공 증거가 아닙니다.
+Q05W 또는 [기능 선택 화면](https://notion-teacher-planner.rune-daeg.workers.dev/features)의 답을 받으면 [docs/WORKFLOWS.md](docs/WORKFLOWS.md)를 따릅니다. 새 수첩의 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 첫 7개와 출결·제출물/평가·채점/학부모 연락/회의록, 커스텀은 9개 중 명시한 선택입니다. 선택 요약에 필요한 모듈을 함께 표시하고 웹에서 이미 확정한 답을 다시 묻지 않습니다. 이전 설정에 `workflows`가 없으면 새 기능을 넣지 않으며 기존 config·state를 보존합니다. `/features`의 가상 예시는 설명 자료이며 실제 Notion이나 설치 성공 증거가 아닙니다.
 
 ## 3. 실행 능력을 확인하고 한 경로를 고른다
 
 - **Notion 쓰기 도구가 있는 AI**: `DESIGN.md`, `docs/INSTALL_WITH_MCP.md`, `docs/DEFAULT_TEMPLATE.md`, `teacher_planner/blueprint.json`, `teacher_planner/dashboard.json`, `teacher_planner/layout_contract.json`을 읽고 실행한다.
-- **로컬 명령 실행과 토큰이 있는 AI**: `.local/config.json`을 작성하고 Python `plan + layout-plan → install --apply → verify --core-only`로 기능을 설치·확인하고, 지원되지 않은 배치를 MCP/UI로 마무리한 뒤 실제 화면 증거를 모아 `verify --layout-snapshot .local/layout-snapshot.json`으로 최종 확인한다.
+- **로컬 명령 실행과 토큰이 있는 AI**: `.local/config.json`을 작성하고 Python `plan + layout-plan → install --apply → verify --core-only`로 기능을 설치·확인하고, 지원되지 않은 배치를 MCP/UI로 마무리한 뒤 실제 화면 증거를 모아 `verify --layout-snapshot .local/layout-snapshot.json`으로 최종 확인한다. 기본 연결처럼 `workflow-plan`에 상세 보기가 있으면 같은 명령에 `--workflow-snapshot .local/workflow-snapshot.json`도 전달한다.
 - **둘 다 없는 AI**: 개인화된 설정과 설치 절차를 제공하고 필요한 연결을 안내한다. 실제 생성 완료로 보고하지 않는다.
 
 두 설치 경로를 같은 수첩에 중복 적용하지 않습니다. MCP 도구 이름과 입력 스키마는 클라이언트별로 다를 수 있으므로 발견한 도구 명세를 확인합니다.
@@ -56,7 +56,7 @@ Python REST가 페이지 직속 연결 뷰를 만든 경우 기능 설치의 중
 
 상담·연락 내용은 학생 기록 DB에 남기고 일반 캘린더에는 ‘상담 일정’, ‘후속 확인’처럼 중립적인 제목을 사용합니다. 행/뷰 숨김으로 접근 제어가 된다고 설명하지 않습니다.
 
-학생별 상담 이력은 `상담 기록.학생 ↔ 학생 명단.상담 기록` 양방향 관계로 연결합니다. 미래 상담도 `학생` 속성을 선택하면 같은 학생의 이력에 포함됩니다. 오늘·현재 학년도 필터로 과거 기록을 제외하거나 학생 이름만으로 관계를 추정하지 않습니다. 새 Python 설치는 관계 속성까지만 구성하며, MCP/UI에서는 `docs/INSTALL_WITH_MCP.md`의 공통 `page_layout` 관계 보기로 기존·신규 학생 페이지에 같은 이력 구성을 적용합니다. 실제 학생 페이지와 정렬을 확인하고 기존 본문·다른 속성·보기는 보존합니다.
+학생별 상담 이력은 `상담 기록.학생 ↔ 학생 명단.상담 기록` 양방향 관계로 연결합니다. 새 기본 설치에서는 `[예시] 가상학생` 한 명과 이 학생을 선택한 `[예시] 적응 상담` 한 건을 남깁니다. Q09에서 빈 수첩을 선택했으면 예시를 생략합니다. 설치를 재개할 때는 저장한 페이지 ID로 기존 예시를 확인합니다. 미래 상담도 `학생` 속성을 선택하면 같은 학생의 이력에 포함됩니다. 오늘·현재 학년도 필터로 과거 기록을 제외하거나 학생 이름만으로 관계를 추정하지 않습니다. 새 Python 설치는 관계 속성까지만 구성하며, MCP/UI에서는 `docs/INSTALL_WITH_MCP.md`의 공통 `page_layout` 관계 보기로 기존·신규 학생 페이지에 같은 이력 구성을 적용합니다. 실제 학생 페이지와 정렬을 확인하고 기존 본문·다른 속성·보기는 보존합니다.
 
 ## 5. 검증하고 인계한다
 

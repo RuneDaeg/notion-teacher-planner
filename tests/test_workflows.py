@@ -23,7 +23,9 @@ def settings(features=None, preset='custom', all_modules=False):
     result = config(ROOT / 'config.example.json')
     result['demo'] = False
     result['modules'] = {key: all_modules for key in ('attendance', 'assessment', 'contact', 'meeting', 'staff', 'accounts')}
-    if features is not None:
+    if features is None:
+        result.pop('workflows', None)
+    else:
         result['workflows'] = {'preset': preset, 'features': features}
     return result
 
