@@ -14,9 +14,14 @@ async function editWorkWidths(page) {
   await expectWorkWidths(page, [50, 50]);
 }
 
-async function openPreviewFromQuestionnaire(page) {
+async function completeQuestionnaire(page, { dailySync = false } = {}) {
   await page.goto('/setup');
-  await page.locator('#schoolDeferred').check();
+  if (dailySync) {
+    await page.locator('#region').fill('충남');
+    await page.locator('#schoolName').fill('가상고등학교');
+  } else {
+    await page.locator('#schoolDeferred').check();
+  }
   await page.locator('#schoolLevel').selectOption('고등학교');
   await page.locator('#academicYear').fill('2027');
   await page.locator('#next').click();
@@ -31,13 +36,22 @@ async function openPreviewFromQuestionnaire(page) {
   await page.locator('#next').click();
   await page.locator('#timetable-empty').check();
   await page.locator('#periods').fill('8');
-  await page.locator('#neis-later').check();
+  await page.locator(dailySync ? '#neis-daily' : '#neis-later').check();
   await page.locator('#next').click();
   await page.locator('#demo-empty').check();
   await page.locator('#next').click();
-  await page.getByRole('link', { name: /이 설정으로 네 화면/ }).click();
-  await expect(page.locator('#preview-shell')).toBeVisible();
 }
+
+test('daily sync setup prompt points to the public Worker', async ({ page }) => {
+  await completeQuestionnaire(page, { dailySync: true });
+  await page.getByText('생성된 요청문 살펴보기', { exact: true }).click();
+  const output = page.getByRole('textbox', { name: 'AI용 요청문' });
+  await expect(output).toBeVisible();
+  const prompt = await output.inputValue();
+  expect(prompt.match(/https:\/\/[\w.-]+\.workers\.dev\b/g)).toEqual([
+    'https://notion-teacher-planner.rune-daeg.workers.dev',
+  ]);
+});
 
 test('a recommended preset keeps custom columns and exports all four pages', async ({ page }) => {
   await page.goto('/preview');
@@ -68,7 +82,9 @@ test('a recommended preset keeps custom columns and exports all four pages', asy
 });
 
 test('reload restores the latest layout and options after arriving from setup', async ({ page }) => {
-  await openPreviewFromQuestionnaire(page);
+  await completeQuestionnaire(page);
+  await page.getByRole('link', { name: /이 설정으로 네 화면/ }).click();
+  await expect(page.locator('#preview-shell')).toBeVisible();
   await page.getByText('양식 · 시간표 설정', { exact: true }).click();
   const periods = page.getByLabel('하루에 표시할 교시');
   await expect(periods).toHaveValue('8');

@@ -23,7 +23,7 @@ from pypdf import PdfReader
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = "https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev"
+ORIGIN = "https://notion-teacher-planner.rune-daeg.workers.dev"
 REPOSITORY = "https://github.com/RuneDaeg/notion-teacher-planner"
 GUIDE_NAME = "교무수첩_사용안내서"
 

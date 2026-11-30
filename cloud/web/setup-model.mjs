@@ -2,7 +2,7 @@
 import {normalizeWorkflowSelection, validateWorkflowSelection, workflowPromptLines} from './workflow-model.mjs';
 export const QUESTIONNAIRE_VERSION = 3;
 const REPOSITORY = 'https://github.com/RuneDaeg/notion-teacher-planner';
-const DAILY_SERVICE = 'https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev';
+const DAILY_SERVICE = 'https://notion-teacher-planner.rune-daeg.workers.dev';
 
 export const MODULES = Object.freeze([
   {key: 'attendance', label: '① 출결·제출물 체크', description: '출결과 제출물 현황을 기록합니다.'},

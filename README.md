@@ -6,7 +6,7 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 기본 템플릿은 **대시보드·학급 경영·교과 진도·학사 일정**의 네 Notion 페이지로 구성됩니다. 오늘 필요한 기록을 대시보드에서 확인하고 각 업무 페이지로 이동합니다. **수첩은 학년도마다 한 권**을 사용합니다. 해당 연도 3월부터 다음 해 2월까지의 기록을 담고, 2학기에도 같은 수첩을 이어 씁니다. 수업 진도의 학기는 필요한 기록에서 선택해 구분합니다.
 
-교사용 사용 안내서: [웹에서 읽기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/guide) · [PDF 바로 보기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/teacher-planner-guide.pdf) · [첨부용 HTML](output/html/교무수첩_사용안내서.html) · [수정용 Word](output/docx/교무수첩_사용안내서.docx). 웹 질문지로 시작하는 방법, 학년도 한 권 운영, 학생별 상담 이력, 여섯 가지 기록 양식, 시간표·진도, 캘린더·PARA, 급식·학사일정 갱신, 문제 해결과 기존 수첩의 선택 업데이트를 설명합니다. 전체 배치 미리보기·드래그·1~4열 편집과 기존 수첩 수정 요청문 사용법도 포함합니다. 문서 버전은 1.4, 기준일은 2026년 10월 6일입니다. 이후 추가된 기능 선택·관계·상세 보기는 [최신 기능 안내](docs/WORKFLOWS.md)와 [기능별 예시 화면](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)을 함께 확인하세요.
+교사용 사용 안내서: [웹에서 읽기](https://notion-teacher-planner.rune-daeg.workers.dev/guide) · [PDF 바로 보기](https://notion-teacher-planner.rune-daeg.workers.dev/teacher-planner-guide.pdf) · [첨부용 HTML](output/html/교무수첩_사용안내서.html) · [수정용 Word](output/docx/교무수첩_사용안내서.docx). 웹 질문지로 시작하는 방법, 학년도 한 권 운영, 학생별 상담 이력, 여섯 가지 기록 양식, 시간표·진도, 캘린더·PARA, 급식·학사일정 갱신, 문제 해결과 기존 수첩의 선택 업데이트를 설명합니다. 전체 배치 미리보기·드래그·1~4열 편집과 기존 수첩 수정 요청문 사용법도 포함합니다. 문서 버전은 1.4, 기준일은 2026년 10월 6일입니다. 이후 추가된 기능 선택·관계·상세 보기는 [최신 기능 안내](docs/WORKFLOWS.md)와 [기능별 예시 화면](https://notion-teacher-planner.rune-daeg.workers.dev/features)을 함께 확인하세요.
 
 커뮤니티 공유용 [개조식 소개글](output/community/교무수첩_커뮤니티_소개글.txt)과 [첨부용 PDF](output/pdf/교무수첩_사용안내서.pdf)도 제공합니다. HTML 안내서는 별도 로그인 없이 읽을 수 있으며, 웹에서 PDF를 열거나 HTML·PDF 파일을 내려받을 수 있습니다.
 
@@ -34,7 +34,7 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 ## 웹에서 설치 설정 준비하기
 
-[교무수첩 시작하기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/setup)에서 공통 질문을 **5단계**로 답하고, 내 설정이 담긴 AI 설치 요청문을 복사할 수 있습니다. Q01·Q02 → Q03·Q04 → Q05W·Q05·Q06 → Q07·Q08 → Q09·Q10 순서이며 필요한 추가 질문만 표시합니다.
+[교무수첩 시작하기](https://notion-teacher-planner.rune-daeg.workers.dev/setup)에서 공통 질문을 **5단계**로 답하고, 내 설정이 담긴 AI 설치 요청문을 복사할 수 있습니다. Q01·Q02 → Q03·Q04 → Q05W·Q05·Q06 → Q07·Q08 → Q09·Q10 순서이며 필요한 추가 질문만 표시합니다.
 
 요청문은 브라우저 안에서 정해진 규칙으로 생성합니다. 답변을 서버에 제출하거나 LLM API를 호출하지 않아 **웹 설문 자체의 AI API 비용은 없습니다.** 입력 초안은 현재 탭의 `sessionStorage`에 임시 저장되며 화면에서 초기화할 수 있습니다. 토큰·비밀번호·학생 명단·상담 내용은 입력하지 마세요.
 
@@ -42,7 +42,7 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 ## 필요한 기능을 예시로 보고 고르기
 
-[기능 선택과 예시](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)에서 가상 학생·학급·업무의 연결 모습을 확인하고 **기본 설정·추천 설정·커스텀** 중 고르세요. 학생별 기록, 학급별 공간, 수업 준비 연결, 후속 업무, PARA, 제출물 수합, 평가 범위, 학생별 평가·피드백, 담당 교직원 연결까지 9개 기능을 제공합니다.
+[기능 선택과 예시](https://notion-teacher-planner.rune-daeg.workers.dev/features)에서 가상 학생·학급·업무의 연결 모습을 확인하고 **기본 설정·추천 설정·커스텀** 중 고르세요. 학생별 기록, 학급별 공간, 수업 준비 연결, 후속 업무, PARA, 제출물 수합, 평가 범위, 학생별 평가·피드백, 담당 교직원 연결까지 9개 기능을 제공합니다.
 
 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 앞의 7개와 필요한 모듈을 포함합니다. 학생별 평가·피드백과 교직원 연결은 커스텀에서 선택할 수 있습니다. 모두 선택할 수도 있지만 전체가 기본값은 아닙니다. 선택 내용은 설치·수정 요청문과 미리보기 설계 파일로 전달하며, **웹의 가상 예시는 실제 Notion 설치가 아닙니다.** AI가 원본 관계와 해당 학생·학급·프로젝트의 상세 보기를 구성한 뒤 확인합니다. [기능별 연결과 사용법](docs/WORKFLOWS.md)을 참고하세요.
 
@@ -50,7 +50,7 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 ## 이미 만든 수첩을 쉽게 바꾸기
 
-[수첩 수정 요청문 만들기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/edit)에서 원하는 기능을 고르고 필요한 내용을 적으면, 쓰는 AI에 전달할 요청문을 만들 수 있습니다. **학생별 상담 이력, 미제출자 확인, 이번 주 할 일, 회의 후속 업무, 기록 양식, 수업 진도, 홈 보기·배치**를 고르거나 원하는 기능을 직접 설명하세요. 기존 수첩의 링크와 원하는 결과만으로 시작하며 새 설치 질문을 반복하지 않습니다.
+[수첩 수정 요청문 만들기](https://notion-teacher-planner.rune-daeg.workers.dev/edit)에서 원하는 기능을 고르고 필요한 내용을 적으면, 쓰는 AI에 전달할 요청문을 만들 수 있습니다. **학생별 상담 이력, 미제출자 확인, 이번 주 할 일, 회의 후속 업무, 기록 양식, 수업 진도, 홈 보기·배치**를 고르거나 원하는 기능을 직접 설명하세요. 기존 수첩의 링크와 원하는 결과만으로 시작하며 새 설치 질문을 반복하지 않습니다.
 
 요청문은 기존 기록과 DB를 확인한 뒤 필요한 속성·관계·보기·필터·양식을 바꾸도록 안내합니다. 기본 전체 너비·열 폭·접기 구조는 유지하고, 배치 변경을 직접 요청한 부분만 조정합니다. 자유로운 웹 화면을 만드는 대신 **Notion에서 실제 사용할 수 있는 기능**으로 정리합니다. 수정은 해당 교사의 수첩에 적용하며 공통 Git 템플릿 변경은 별도 요청 때 진행합니다.
 
@@ -58,7 +58,7 @@ made by 여광재(온양고) · made with [DoRms](https://dorms.school)
 
 ## 전체 배치를 먼저 확인하기
 
-[수첩 전체 미리보기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/preview)에서 사용할 기능을 고르고 **홈·학급 경영·교과 진도·학사 캘린더**를 모두 확인하세요. 확인한 설계 파일 `reviewed-layout.json`과 적용 요청문을 내려받거나 복사해 AI에 전달하면, 같은 배치 계약의 순서·열 폭·접기·보기를 기준으로 Notion에 적용할 수 있습니다. 추가 기능은 기본 미선택이며, 같은 탭의 설치 질문지에서 고른 기능을 가져올 수도 있습니다.
+[수첩 전체 미리보기](https://notion-teacher-planner.rune-daeg.workers.dev/preview)에서 사용할 기능을 고르고 **홈·학급 경영·교과 진도·학사 캘린더**를 모두 확인하세요. 확인한 설계 파일 `reviewed-layout.json`과 적용 요청문을 내려받거나 복사해 AI에 전달하면, 같은 배치 계약의 순서·열 폭·접기·보기를 기준으로 Notion에 적용할 수 있습니다. 추가 기능은 기본 미선택이며, 같은 탭의 설치 질문지에서 고른 기능을 가져올 수도 있습니다.
 
 **구역을 끌면 놓일 자리가 반투명하게 표시됩니다.** 같은 페이지 안에서 구역을 옮기고, 한 행을 최대 네 열로 나누거나 한 열로 합칠 수 있습니다. 다른 구역을 새 열로 가져오거나 열마다 원하는 폭을 입력할 수도 있습니다. 드래그 대신 이동 버튼을 사용할 수 있고, 실행 취소와 기본 배치 복원도 제공합니다. 바꾼 배치는 JSON과 HTML에 함께 반영되며, AI는 검증한 사용자 지정 배치를 기준으로 적용합니다. 공통 기본 템플릿은 그대로 유지됩니다.
 

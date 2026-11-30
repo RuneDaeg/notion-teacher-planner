@@ -175,7 +175,7 @@ test('Comcigan help never passes stale unverified identifiers to the installing 
 
 test('daily service prompt awaits verified installed IDs and OAuth, and never promises connection', () => {
   const prompt = buildPrompt(complete({neis: 'daily'}));
-  assert.match(prompt, /https:\/\/notion-teacher-planner\.notion-teacher-planner-cloudflare\.workers\.dev/);
+  assert.ok(prompt.includes('공용 서비스 https://notion-teacher-planner.rune-daeg.workers.dev '));
   assert.match(prompt, /설치한 뒤/);
   assert.match(prompt, /ID와 공식 학교 코드를 실제 조회로 검증한 후 cloud-connect 연결 링크/);
   assert.match(prompt, /Notion OAuth 권한을 직접 승인/);

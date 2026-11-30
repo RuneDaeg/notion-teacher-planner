@@ -1,6 +1,6 @@
 # 기능을 고르고 관계와 보기를 함께 만들기
 
-[기능 선택과 예시](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)에서 어떤 기록을 연결할지 먼저 확인한다. 기능을 누르면 가상 학생·학급·업무로 만든 예시와 사용 흐름을 볼 수 있다. 화면의 선택은 AI에게 전달할 요청문을 준비하는 단계이며, 실제 Notion을 읽거나 수정하지 않는다.
+[기능 선택과 예시](https://notion-teacher-planner.rune-daeg.workers.dev/features)에서 어떤 기록을 연결할지 먼저 확인한다. 기능을 누르면 가상 학생·학급·업무로 만든 예시와 사용 흐름을 볼 수 있다. 화면의 선택은 AI에게 전달할 요청문을 준비하는 단계이며, 실제 Notion을 읽거나 수정하지 않는다.
 
 관계는 원본 기록끼리 연결하고, 보기는 현재 학생·학급·프로젝트에 해당하는 기록을 보여 준다. 예를 들어 상담에 학생을 선택한 뒤 그 학생 페이지에서 같은 상담을 여는 구조다. 제목에 학생 이름을 적거나 관계 속성만 만들어 둔 상태와 구분한다.
 
@@ -94,7 +94,7 @@ Python 전체 설치의 마지막 `verify`에는 기존 배치 증거와 함께 
 
 ## 이미 쓰는 수첩에 추가하기
 
-[기능 선택 화면](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features) 또는 [수정 요청문 화면](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/edit)에서 필요한 기능을 고르고 **본인의 기존 수첩**을 대상으로 요청한다. 새 설치를 다시 진행하지 않는다.
+[기능 선택 화면](https://notion-teacher-planner.rune-daeg.workers.dev/features) 또는 [수정 요청문 화면](https://notion-teacher-planner.rune-daeg.workers.dev/edit)에서 필요한 기능을 고르고 **본인의 기존 수첩**을 대상으로 요청한다. 새 설치를 다시 진행하지 않는다.
 
 AI는 먼저 기존 DB·페이지·data source·관계 속성·보기 ID와 기록 수를 확인한다. 이미 있는 기능은 검증·보완하고 없는 속성·보기만 추가한다. 새 제출 항목이나 평가 결과 DB가 필요한 경우에도 기존 제출·평가 원본은 보존한다. 현재의 텍스트 항목을 같은 이름이라는 이유만으로 임의 통합하지 않으며, 학생별 기존 기록의 정확한 대상을 확인한다. 기존 단방향 관계 변경은 [관계 보존 절차](UPDATES.md)를 따른다.
 

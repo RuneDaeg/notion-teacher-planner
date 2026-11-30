@@ -16,7 +16,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'output/docx/교무수첩_사용안내서.docx'
-WEB = 'https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev'
+WEB = 'https://notion-teacher-planner.rune-daeg.workers.dev'
 OUT.parent.mkdir(parents=True, exist_ok=True)
 doc = Document()
 sec = doc.sections[0]

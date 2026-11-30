@@ -2,11 +2,11 @@
 
 이 저장소의 목적은 사용자의 Notion 안에 작은 교무수첩을 실제로 구성하는 것입니다. 외부 웹 앱이나 별도 계정 서비스를 먼저 만들 필요가 없습니다. 컴퓨터를 꺼도 매일 급식·학사일정을 갱신하려는 경우에만 아래 선택형 클라우드 연결 절차를 추가합니다.
 
-교사는 [5단계 웹 질문지](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/setup)에서 설정을 준비하고 AI 설치 요청문을 복사할 수도 있습니다. 웹 화면은 브라우저 안에서 요청문을 생성하며 Notion 쓰기·서버 답변 제출·LLM API 호출을 하지 않습니다. [웹 시작 안내](docs/WEB_SETUP.md)를 참고합니다.
+교사는 [5단계 웹 질문지](https://notion-teacher-planner.rune-daeg.workers.dev/setup)에서 설정을 준비하고 AI 설치 요청문을 복사할 수도 있습니다. 웹 화면은 브라우저 안에서 요청문을 생성하며 Notion 쓰기·서버 답변 제출·LLM API 호출을 하지 않습니다. [웹 시작 안내](docs/WEB_SETUP.md)를 참고합니다.
 
-이미 만든 수첩은 [수정 요청문 만들기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/edit)에서 필요한 기능을 골라 요청할 수 있습니다. 이 요청은 **기존 수첩의 부분 수정**이며 새 설치가 아닙니다. 11절과 [수정 안내](docs/ITERATIVE_EDITING.md)를 따라 현재 구조를 확인하고 선택한 변경만 적용합니다.
+이미 만든 수첩은 [수정 요청문 만들기](https://notion-teacher-planner.rune-daeg.workers.dev/edit)에서 필요한 기능을 골라 요청할 수 있습니다. 이 요청은 **기존 수첩의 부분 수정**이며 새 설치가 아닙니다. 11절과 [수정 안내](docs/ITERATIVE_EDITING.md)를 따라 현재 구조를 확인하고 선택한 변경만 적용합니다.
 
-[전체 배치 미리보기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/preview)의 `reviewed-layout.json`을 받으면 [미리보기 적용 절차](docs/PREVIEW.md)를 먼저 따릅니다. 파일을 `.local/reviewed-layout.json`에 보관하고 `verify-preview --bundle .local/reviewed-layout.json`으로 출처·버전·선택·네 페이지 배치·보기·체크섬을 검증합니다. 새 Python 설치의 `plan`·`install`에는 `--reviewed-bundle .local/reviewed-layout.json`을 전달해 설정이 같은지 생성 전에 검사합니다. 교사가 확인한 같은 설계를 MCP/UI로 마무리하며, 미리보기 확인과 실제 Notion 적용 완료를 혼동하지 않습니다. 기존 수첩은 재설치하지 않으며 미선택 기능도 삭제하지 않고 현재 기록·ID·추가 본문을 보존합니다.
+[전체 배치 미리보기](https://notion-teacher-planner.rune-daeg.workers.dev/preview)의 `reviewed-layout.json`을 받으면 [미리보기 적용 절차](docs/PREVIEW.md)를 먼저 따릅니다. 파일을 `.local/reviewed-layout.json`에 보관하고 `verify-preview --bundle .local/reviewed-layout.json`으로 출처·버전·선택·네 페이지 배치·보기·체크섬을 검증합니다. 새 Python 설치의 `plan`·`install`에는 `--reviewed-bundle .local/reviewed-layout.json`을 전달해 설정이 같은지 생성 전에 검사합니다. 교사가 확인한 같은 설계를 MCP/UI로 마무리하며, 미리보기 확인과 실제 Notion 적용 완료를 혼동하지 않습니다. 기존 수첩은 재설치하지 않으며 미선택 기능도 삭제하지 않고 현재 기록·ID·추가 본문을 보존합니다.
 
 교사가 미리보기에서 드래그나 열 편집으로 바꾼 배치는 버전 `3`·`4` 파일의 `layout_overrides`에 담깁니다. 한 행은 실제 구역을 가진 최대 네 열로 구성하며, 열마다 최소 10%의 상대 폭을 사용합니다. 빈 열을 추가하거나 같은 구역을 복제하지 않습니다. 검증한 사용자 지정 행·열·폭은 아래에 적힌 기본 배치보다 우선합니다. 기본값으로 되돌리거나 `render-layout`의 기본 출력으로 바꾸지 않고 `compile-preview`를 사용합니다. 최종 `verify-layout` 또는 `verify --layout-snapshot`에도 같은 `--reviewed-bundle` 파일을 전달합니다. 전체 너비·작은 텍스트·카드 내부 구성·닫힌 접기·원본 연결은 유지합니다. 버전 `4`는 선택한 `workflows`도 전달합니다. 이전 버전 `1`~`3` 파일은 각각의 원래 규칙으로 검증하며, 버전 숫자만 고쳐 허용 범위를 넓히지 않습니다.
 
@@ -28,7 +28,7 @@
 
 시간표를 가져오는 경로는 날짜가 포함된 CSV/JSON 파일 또는 선택형 컴시간 웹 연동입니다. 웹 연동을 요청한 교사에게는 학교 코드·교사 번호를 받습니다. Notion에 반영하려면 담당 반·교과를 확인하고, 시간표에 정확한 시각을 표시하려면 실제 교시별 시작·종료 시각도 받습니다. 웹 방식에서 교시 시각을 생략하면 날짜만 표시합니다. 학교나 교사 번호를 임의로 추정하지 않으며, 조회 결과가 해당 교사의 담당 수업과 맞는지 확인합니다. 한국 교사는 Asia/Seoul을 기본값으로 제안합니다. 추가 기능은 교사에게 선택받은 것만 켭니다. 토큰을 채팅으로 보내라고 하지 않습니다.
 
-Q05W 또는 [기능 선택 화면](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)의 답을 받으면 [docs/WORKFLOWS.md](docs/WORKFLOWS.md)를 따릅니다. 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 첫 7개와 출결·제출물/평가·채점/학부모 연락/회의록, 커스텀은 9개 중 명시한 선택입니다. 선택 요약에 필요한 모듈을 함께 표시하고 웹에서 이미 확정한 답을 다시 묻지 않습니다. 이전 설정에 `workflows`가 없으면 새 기능을 넣지 않으며 기존 config·state를 보존합니다. `/features`의 가상 예시는 설명 자료이며 실제 Notion이나 설치 성공 증거가 아닙니다.
+Q05W 또는 [기능 선택 화면](https://notion-teacher-planner.rune-daeg.workers.dev/features)의 답을 받으면 [docs/WORKFLOWS.md](docs/WORKFLOWS.md)를 따릅니다. 기본 설정은 학생·학급·수업 연결 3개, 추천 설정은 첫 7개와 출결·제출물/평가·채점/학부모 연락/회의록, 커스텀은 9개 중 명시한 선택입니다. 선택 요약에 필요한 모듈을 함께 표시하고 웹에서 이미 확정한 답을 다시 묻지 않습니다. 이전 설정에 `workflows`가 없으면 새 기능을 넣지 않으며 기존 config·state를 보존합니다. `/features`의 가상 예시는 설명 자료이며 실제 Notion이나 설치 성공 증거가 아닙니다.
 
 ## 3. 실행 능력을 확인하고 한 경로를 고른다
 

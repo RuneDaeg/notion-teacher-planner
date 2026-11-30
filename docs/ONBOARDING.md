@@ -4,7 +4,7 @@
 
 어떤 AI를 사용하든 새 교무수첩의 설정을 같은 질문으로 받기 위한 원본이다. 질문 문구·선택지·순서는 이 문서에서 관리한다. [START_HERE.md](../START_HERE.md)는 실행 절차를, 이 문서는 입력 절차를 정한다. 사용자의 명시적인 요청과 이미 받은 답을 우선한다.
 
-[5단계 웹 질문지](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/setup)는 이 질문지의 Q01·Q02, Q03·Q04, Q05W·Q05·Q06, Q07·Q08, Q09·Q10을 순서대로 보여 준다. 조건부 질문도 해당 질문 뒤에 표시한다. 브라우저가 답변으로 AI 설치 요청문을 만들며, 실제 설치와 연동은 요청문을 받은 AI가 실행 능력과 필요한 값을 확인한 뒤 진행한다. 웹 사용법·임시 저장 범위는 [WEB_SETUP.md](WEB_SETUP.md)에 있다.
+[5단계 웹 질문지](https://notion-teacher-planner.rune-daeg.workers.dev/setup)는 이 질문지의 Q01·Q02, Q03·Q04, Q05W·Q05·Q06, Q07·Q08, Q09·Q10을 순서대로 보여 준다. 조건부 질문도 해당 질문 뒤에 표시한다. 브라우저가 답변으로 AI 설치 요청문을 만들며, 실제 설치와 연동은 요청문을 받은 AI가 실행 능력과 필요한 값을 확인한 뒤 진행한다. 웹 사용법·임시 저장 범위는 [WEB_SETUP.md](WEB_SETUP.md)에 있다.
 
 ## AI가 질문하는 방법
 
@@ -50,7 +50,7 @@
 
 ### Q05W · 기능 연결과 상세 보기 (선택)
 
-> 기록을 서로 연결해 학생·학급·수업 페이지에서 모아 볼까요? ① 기본 설정 ② 추천 설정 ③ 커스텀 ④ 나중에 중 골라주세요. [기능별 가상 예시](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)를 보고 선택해도 됩니다.
+> 기록을 서로 연결해 학생·학급·수업 페이지에서 모아 볼까요? ① 기본 설정 ② 추천 설정 ③ 커스텀 ④ 나중에 중 골라주세요. [기능별 가상 예시](https://notion-teacher-planner.rune-daeg.workers.dev/features)를 보고 선택해도 됩니다.
 >
 > ① 기본 설정: 학생별 기록·학급별 공간·수업 준비 연결
 > ② 추천 설정: 기본 설정 + 후속 업무·PARA 프로젝트·제출물 수합·평가 범위. 출결·제출물, 평가·채점, 학부모 연락, 회의록 모듈도 함께 포함합니다.

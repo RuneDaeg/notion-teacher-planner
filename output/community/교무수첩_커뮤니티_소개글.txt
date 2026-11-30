@@ -36,14 +36,14 @@
 - 학생 상담 내용·연락처·API 키·비밀번호는 웹 질문지나 공개 저장소에 입력하지 않습니다. 코드와 문서는 MIT 라이선스로 공개하며, AI 서비스와 클라우드 연결의 비용·이용 한도는 별도입니다.
 
 ■ 바로 시작하기
-- 설치 질문지: https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/setup
-- 전체 배치 미리보기·편집: https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/preview
-- 기존 수첩 수정 요청문: https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/edit
+- 설치 질문지: https://notion-teacher-planner.rune-daeg.workers.dev/setup
+- 전체 배치 미리보기·편집: https://notion-teacher-planner.rune-daeg.workers.dev/preview
+- 기존 수첩 수정 요청문: https://notion-teacher-planner.rune-daeg.workers.dev/edit
 
 made by 여광재(온양고)
 made with DoRms · https://dorms.school
 
 ■ GitHub · 사용설명서
 - GitHub: https://github.com/RuneDaeg/notion-teacher-planner
-- 사용설명서 HTML: https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/guide
-- 사용설명서 PDF: https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/teacher-planner-guide.pdf
+- 사용설명서 HTML: https://notion-teacher-planner.rune-daeg.workers.dev/guide
+- 사용설명서 PDF: https://notion-teacher-planner.rune-daeg.workers.dev/teacher-planner-guide.pdf

@@ -1,16 +1,16 @@
 # 웹에서 교무수첩 설치·수정 요청문 만들기
 
-[교무수첩 시작하기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/setup)는 새 수첩에 필요한 설정을 모아 AI에 전달할 설치 요청문을 만드는 화면이다. [공통 설치 질문지](ONBOARDING.md) 버전 `3`의 문구·선택지·순서를 사용한다.
+[교무수첩 시작하기](https://notion-teacher-planner.rune-daeg.workers.dev/setup)는 새 수첩에 필요한 설정을 모아 AI에 전달할 설치 요청문을 만드는 화면이다. [공통 설치 질문지](ONBOARDING.md) 버전 `3`의 문구·선택지·순서를 사용한다.
 
-이미 수첩이 있다면 [수첩 수정 요청문 만들기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/edit)를 사용한다. 원하는 기능을 골라 기존 수첩을 바꿀 요청문을 만드는 별도 화면이며, 처음 설치할 때의 Q01~Q10을 다시 답하지 않는다.
+이미 수첩이 있다면 [수첩 수정 요청문 만들기](https://notion-teacher-planner.rune-daeg.workers.dev/edit)를 사용한다. 원하는 기능을 골라 기존 수첩을 바꿀 요청문을 만드는 별도 화면이며, 처음 설치할 때의 Q01~Q10을 다시 답하지 않는다.
 
-[전체 배치 미리보기](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/preview)는 네 페이지의 배치를 먼저 확인하고, 같은 설계 JSON과 AI 적용 요청문을 전달하는 화면이다. 설치 질문지와 수정 요청문 화면에서 이어서 열 수 있다.
+[전체 배치 미리보기](https://notion-teacher-planner.rune-daeg.workers.dev/preview)는 네 페이지의 배치를 먼저 확인하고, 같은 설계 JSON과 AI 적용 요청문을 전달하는 화면이다. 설치 질문지와 수정 요청문 화면에서 이어서 열 수 있다.
 
-처음 사용하는 교사는 [웹 사용 안내서](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/guide)를 로그인 없이 읽을 수 있다. 목차로 이동하고 브라우저에서 인쇄할 수 있으며, 같은 페이지에서 PDF 바로 보기와 첨부용 HTML·PDF 다운로드를 제공한다. PDF의 화면 표시 방식은 사용하는 브라우저 설정에 따른다.
+처음 사용하는 교사는 [웹 사용 안내서](https://notion-teacher-planner.rune-daeg.workers.dev/guide)를 로그인 없이 읽을 수 있다. 목차로 이동하고 브라우저에서 인쇄할 수 있으며, 같은 페이지에서 PDF 바로 보기와 첨부용 HTML·PDF 다운로드를 제공한다. PDF의 화면 표시 방식은 사용하는 브라우저 설정에 따른다.
 
 ## 기능을 먼저 살펴보고 선택하기
 
-[기능 선택과 예시](https://notion-teacher-planner.notion-teacher-planner-cloudflare.workers.dev/features)에서 9개 기능의 설명과 가상 사례를 살펴볼 수 있다. 학생을 열어 상담·연락 기록을 확인하는 모습, 제출 항목별 미제출자를 모아 보는 흐름처럼 사용할 결과를 확인한 뒤 선택한다. 예시를 누르는 동작은 웹 설명 화면 안에서만 이루어지며 실제 Notion을 읽거나 수정하지 않는다.
+[기능 선택과 예시](https://notion-teacher-planner.rune-daeg.workers.dev/features)에서 9개 기능의 설명과 가상 사례를 살펴볼 수 있다. 학생을 열어 상담·연락 기록을 확인하는 모습, 제출 항목별 미제출자를 모아 보는 흐름처럼 사용할 결과를 확인한 뒤 선택한다. 예시를 누르는 동작은 웹 설명 화면 안에서만 이루어지며 실제 Notion을 읽거나 수정하지 않는다.
 
 - **기본 설정**: 학생별 기록·학급별 공간·수업 준비 연결 3개.
 - **추천 설정**: 기본 설정에 후속 업무·PARA·제출물 수합·평가 범위를 더한 7개. 필요한 출결·제출물/평가·채점/학부모 연락/회의록 모듈도 함께 표시한다.
